@@ -1,0 +1,2221 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Heart, 
+  ShieldAlert, 
+  Truck, 
+  Hospital, 
+  Users, 
+  MapPin, 
+  Activity, 
+  ChevronRight, 
+  Phone, 
+  Mail, 
+  Map, 
+  Layers, 
+  CheckCircle, 
+  FileText, 
+  Send, 
+  Plus, 
+  Search, 
+  AlertTriangle,
+  Clock,
+  Sparkles,
+  RefreshCw,
+  TrendingUp,
+  Droplet,
+  ArrowRight,
+  ChevronDown,
+  Info
+} from 'lucide-react';
+import { 
+  ResponsiveContainer, 
+  BarChart, 
+  Bar, 
+  XAxis, 
+  YAxis, 
+  Tooltip, 
+  PieChart, 
+  Pie, 
+  Cell, 
+  LineChart, 
+  Line 
+} from 'recharts';
+import MapGIS from './components/MapGIS';
+import { Emergency, Facility, Ambulance, MaternalRecord, Statistics } from './types';
+
+export default function App() {
+  // Navigation & UI State
+  const [activeTab, setActiveTab] = useState<'home' | 'dispatch' | 'registry' | 'sms' | 'clinics' | 'reports'>('home');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [stats, setStats] = useState<Statistics | null>(null);
+  const [emergencies, setEmergencies] = useState<Emergency[]>([]);
+  const [facilities, setFacilities] = useState<Facility[]>([]);
+  const [ambulances, setAmbulances] = useState<Ambulance[]>([]);
+  const [maternalRecords, setMaternalRecords] = useState<MaternalRecord[]>([]);
+  const [smsLogs, setSmsLogs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Form states
+  const [emergencyForm, setEmergencyForm] = useState({
+    patientName: '',
+    phoneNumber: '',
+    lga: 'Gusau',
+    locationDetail: '',
+    symptoms: '',
+    severity: 'High' as 'Critical' | 'High' | 'Moderate'
+  });
+  const [emergencySuccess, setEmergencySuccess] = useState(false);
+
+  const [registerForm, setRegisterForm] = useState({
+    name: '',
+    age: '',
+    lga: 'Gusau',
+    edd: '',
+    riskLevel: 'Low' as 'Low' | 'Medium' | 'High',
+    phoneNumber: '',
+    assignedMidwife: '',
+    notes: ''
+  });
+  const [registerSuccess, setRegisterSuccess] = useState(false);
+
+  // SMS Gateway state
+  const [smsInput, setSmsInput] = useState('');
+  const [smsSender, setSmsSender] = useState('+234 803 123 4567');
+  const [parsingSms, setParsingSms] = useState(false);
+  const [parsedResult, setParsedResult] = useState<any>(null);
+
+  // Dispatch action states
+  const [selectedEmergency, setSelectedEmergency] = useState<Emergency | null>(null);
+  const [dispatchAmbulanceId, setDispatchAmbulanceId] = useState('');
+  const [dispatchFacilityId, setDispatchFacilityId] = useState('');
+  const [dispatchNotes, setDispatchNotes] = useState('');
+  const [dispatchSuccess, setDispatchSuccess] = useState(false);
+
+  // Contact form state
+  const [contactForm, setContactForm] = useState({ name: '', email: '', subject: '', message: '' });
+  const [contactSubmitted, setContactSubmitted] = useState(false);
+
+  // Blood bank modal simulation state
+  const [selectedFacilityForBlood, setSelectedFacilityForBlood] = useState<Facility | null>(null);
+  const [bloodUpdate, setBloodUpdate] = useState<Record<string, number>>({});
+
+  // Search/Filters
+  const [searchMothers, setSearchMothers] = useState('');
+  const [filterSeverity, setFilterSeverity] = useState<string>('all');
+  const [activeFAQ, setActiveFAQ] = useState<number | null>(null);
+
+  // Fetch all initial data
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [resStats, resEmergencies, resFacilities, resAmbulances, resRegistrations, resSms] = await Promise.all([
+        fetch('/api/stats').then(r => r.json()),
+        fetch('/api/emergencies').then(r => r.json()),
+        fetch('/api/facilities').then(r => r.json()),
+        fetch('/api/ambulances').then(r => r.json()),
+        fetch('/api/registrations').then(r => r.json()),
+        fetch('/api/sms-logs').then(r => r.json())
+      ]);
+
+      setStats(resStats);
+      setEmergencies(resEmergencies);
+      setFacilities(resFacilities);
+      setAmbulances(resAmbulances);
+      setMaternalRecords(resRegistrations);
+      setSmsLogs(resSms);
+    } catch (e) {
+      console.error("Error loading API data:", e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+    // Refresh coordinates and case status periodically for a "live feel"
+    const interval = setInterval(() => {
+      fetch('/api/ambulances').then(r => r.json()).then(data => setAmbulances(data));
+      fetch('/api/emergencies').then(r => r.json()).then(data => setEmergencies(data));
+    }, 8000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Handle manual emergency reporting
+  const handleReportEmergency = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const response = await fetch('/api/emergencies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(emergencyForm)
+      });
+      if (response.ok) {
+        setEmergencySuccess(true);
+        setEmergencyForm({
+          patientName: '',
+          phoneNumber: '',
+          lga: 'Gusau',
+          locationDetail: '',
+          symptoms: '',
+          severity: 'High'
+        });
+        await loadData();
+        setTimeout(() => setEmergencySuccess(false), 5000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Handle maternal registration
+  const handleRegisterMother = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const response = await fetch('/api/registrations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(registerForm)
+      });
+      if (response.ok) {
+        setRegisterSuccess(true);
+        setRegisterForm({
+          name: '',
+          age: '',
+          lga: 'Gusau',
+          edd: '',
+          riskLevel: 'Low',
+          phoneNumber: '',
+          assignedMidwife: '',
+          notes: ''
+        });
+        await loadData();
+        setTimeout(() => setRegisterSuccess(false), 5000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Handle simulated SMS alert parsing using Gemini AI / heuristic fallback
+  const handleParseSMS = async () => {
+    if (!smsInput.trim()) return;
+    setParsingSms(true);
+    setParsedResult(null);
+    try {
+      const response = await fetch('/api/emergencies/parse-sms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ smsText: smsInput, senderNumber: smsSender })
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setParsedResult(data.parsedData);
+        // Pre-fill manual reporting form with parsed details for easy insertion or direct dispatch options
+        setEmergencyForm({
+          patientName: data.parsedData.patientName,
+          phoneNumber: data.parsedData.phoneNumber,
+          lga: data.parsedData.lga,
+          locationDetail: data.parsedData.locationDetail,
+          symptoms: data.parsedData.symptoms,
+          severity: data.parsedData.severity
+        });
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setParsingSms(false);
+    }
+  };
+
+  // Save the parsed SMS as a real emergency
+  const saveParsedEmergency = async () => {
+    if (!parsedResult) return;
+    try {
+      const response = await fetch('/api/emergencies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(parsedResult)
+      });
+      if (response.ok) {
+        setParsedResult(null);
+        setSmsInput('');
+        await loadData();
+        setActiveTab('dispatch');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Handle active emergency resource dispatching
+  const handleDispatch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedEmergency) return;
+    try {
+      const response = await fetch(`/api/emergencies/${selectedEmergency.id}/dispatch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ambulanceId: dispatchAmbulanceId,
+          facilityId: dispatchFacilityId,
+          notes: dispatchNotes
+        })
+      });
+      if (response.ok) {
+        setDispatchSuccess(true);
+        setSelectedEmergency(null);
+        setDispatchAmbulanceId('');
+        setDispatchFacilityId('');
+        setDispatchNotes('');
+        await loadData();
+        setTimeout(() => setDispatchSuccess(false), 4000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Resolve an emergency case
+  const handleResolveEmergency = async (id: string, outcome: string) => {
+    try {
+      const response = await fetch(`/api/emergencies/${id}/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ outcome, notes: `Case resolved successfully with patient status: ${outcome}` })
+      });
+      if (response.ok) {
+        await loadData();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Update blood inventory stocks for a clinical facility
+  const handleUpdateBlood = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedFacilityForBlood) return;
+    try {
+      const response = await fetch(`/api/facilities/${selectedFacilityForBlood.id}/update-inventory`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bloodStock: bloodUpdate })
+      });
+      if (response.ok) {
+        setSelectedFacilityForBlood(null);
+        setBloodUpdate({});
+        await loadData();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Send contact support message
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(contactForm)
+      });
+      if (response.ok) {
+        setContactSubmitted(true);
+        setContactForm({ name: '', email: '', subject: '', message: '' });
+        setTimeout(() => setContactSubmitted(false), 5000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Premade SMS templates for fast simulation
+  const SMS_TEMPLATES = [
+    {
+      label: "Eclampsia in Bukkuyum",
+      text: "Distress: Aisha Bello in Sambo village Bukkuyum in heavy labor for 30 hours, is fitting and unconscious. Please send midwife & vehicle immediately."
+    },
+    {
+      label: "PPH in Gummi Clinic",
+      text: "URGENT: Postpartum hemorrhage. Mother Maryam age 24 bleeding heavily after delivery at Gummi health centre. Needs immediate blood transfusion and FMC transfer."
+    },
+    {
+      label: "Newborn Distress Shinkafi",
+      text: "Newborn emergency in Shinkafi: Baby is blue and not breathing well after delivery. Traditional birth attendant requesting urgent dispatch."
+    },
+    {
+      label: "Obstructed Labor Maru",
+      text: "Pregnant woman Halima Umar in Maru rural community is 40 weeks with severe obstructed labor. Local clinic needs ambulance transport."
+    }
+  ];
+
+  // Map Filtered Emergencies
+  const filteredEmergencies = emergencies.filter(em => {
+    if (filterSeverity === 'all') return true;
+    return em.severity === filterSeverity;
+  });
+
+  // Maternal search
+  const filteredMothers = maternalRecords.filter(m => 
+    m.name.toLowerCase().includes(searchMothers.toLowerCase()) ||
+    m.lga.toLowerCase().includes(searchMothers.toLowerCase()) ||
+    m.phoneNumber.includes(searchMothers)
+  );
+
+  // Statistics for Charts
+  const emergenciesByLgaData = () => {
+    const counts: Record<string, number> = {};
+    emergencies.forEach(e => {
+      counts[e.lga] = (counts[e.lga] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+  };
+
+  const severityData = [
+    { name: 'Critical', value: emergencies.filter(e => e.severity === 'Critical').length, color: '#ef4444' },
+    { name: 'High', value: emergencies.filter(e => e.severity === 'High').length, color: '#f97316' },
+    { name: 'Moderate', value: emergencies.filter(e => e.severity === 'Moderate').length, color: '#eab308' },
+  ];
+
+  const maternalRiskData = [
+    { name: 'High Risk', value: maternalRecords.filter(r => r.riskLevel === 'High').length, color: '#ef4444' },
+    { name: 'Medium Risk', value: maternalRecords.filter(r => r.riskLevel === 'Medium').length, color: '#f97316' },
+    { name: 'Low Risk', value: maternalRecords.filter(r => r.riskLevel === 'Low').length, color: '#10b981' },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans" id="z-mern-root">
+      
+      {/* 1. STATEFUL GOVERNMENT-GRADE NAVIGATION BAR (Fixed on Scroll) */}
+      <nav className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm h-16 shrink-0 transition-all duration-300">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('home')}>
+            <div className="w-10 h-10 bg-emerald-600 rounded flex items-center justify-center shadow-lg transform transition-transform hover:scale-105" id="nav-logo">
+              <Heart className="w-5 h-5 text-white animate-pulse" />
+            </div>
+            <div className="leading-none">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xl font-black text-blue-950 tracking-tight">Z-MERN</span>
+                <span className="px-1.5 py-0.5 bg-red-100 text-red-700 text-[9px] font-bold rounded uppercase tracking-wider animate-pulse">Live</span>
+              </div>
+              <p className="text-[10px] text-emerald-700 font-extrabold tracking-widest uppercase mt-0.5">Zamfara Maternal Response</p>
+            </div>
+          </div>
+
+          {/* Desktop tabs - Geometric styled */}
+          <div className="hidden lg:flex items-center gap-1 text-sm font-medium text-slate-600">
+            {[
+              { id: 'home', label: 'Home' },
+              { id: 'dispatch', label: 'Emergency Dispatch' },
+              { id: 'registry', label: 'Prenatal Registry' },
+              { id: 'sms', label: 'AI SMS Gateway' },
+              { id: 'clinics', label: 'Clinics & Blood Stocks' },
+              { id: 'reports', label: 'Reports & Analytics' }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => { setActiveTab(tab.id as any); setMobileMenuOpen(false); }}
+                className={`px-3 py-2 rounded-md transition-all text-xs font-bold uppercase tracking-wider ${
+                  activeTab === tab.id 
+                    ? 'bg-blue-900/5 text-blue-900 border-b-2 border-blue-900 rounded-b-none' 
+                    : 'hover:bg-slate-100 text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* CTA Buttons */}
+          <div className="flex items-center gap-2">
+            <a 
+              href="#report-incident" 
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveTab('dispatch');
+                setTimeout(() => {
+                  document.getElementById('report-incident-section')?.scrollIntoView({ behavior: 'smooth' });
+                }, 100);
+              }}
+              className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded shadow-sm hover:shadow-md transition-all flex items-center gap-1.5"
+            >
+              <span className="w-2 h-2 bg-white rounded-full animate-ping"></span>
+              ALERT SYSTEM
+            </a>
+            
+            <button 
+              onClick={() => setActiveTab('dispatch')}
+              className="px-3.5 py-2 border border-slate-200 text-blue-900 text-xs font-bold rounded hover:bg-slate-50 transition-all hidden md:block"
+            >
+              PORTAL LOGIN
+            </button>
+
+            {/* Mobile menu toggle */}
+            <button 
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="lg:hidden p-2 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            >
+              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={mobileMenuOpen ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile menu */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-2 flex flex-col gap-1 shadow-lg">
+            {[
+              { id: 'home', label: 'Home' },
+              { id: 'dispatch', label: 'Emergency Dispatch Hub' },
+              { id: 'registry', label: 'Maternal Prenatal Registry' },
+              { id: 'sms', label: 'AI SMS Gateway Simulator' },
+              { id: 'clinics', label: 'Facilities & Blood Directory' },
+              { id: 'reports', label: 'Reports & Analytics' }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => { setActiveTab(tab.id as any); setMobileMenuOpen(false); }}
+                className={`w-full text-left px-3 py-2.5 rounded text-xs font-bold uppercase tracking-wider ${
+                  activeTab === tab.id ? 'bg-blue-50 text-blue-900' : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </nav>
+
+      {/* 2. MAIN APP CONTAINER LAYER */}
+      <main className="flex-1">
+
+        {/* TAB 1: BEAUTIFUL LANDING HOME PAGE */}
+        {activeTab === 'home' && (
+          <div className="animate-fade-in">
+            {/* HERO PANELS (Geometric Balance Style: Left Info, Right Live Feed Widget) */}
+            <section className="bg-gradient-to-br from-slate-50 via-slate-100 to-emerald-50/25 border-b border-slate-200">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 flex flex-col lg:flex-row gap-12 items-center">
+                
+                {/* Left Panel: Narrative, Goals and Actions */}
+                <div className="w-full lg:w-3/5 space-y-6">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-100 text-emerald-800 text-[10px] font-bold tracking-widest uppercase rounded-full">
+                    <Sparkles className="w-3 h-3 animate-spin-slow" />
+                    UN Sustainable Development Goal #3 (Good Health & Well-being)
+                  </div>
+                  <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-blue-950 leading-none tracking-tight">
+                    Protecting Mothers,<br/>
+                    Saving <span className="text-emerald-600">Newborns</span>.
+                  </h1>
+                  <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
+                    Welcome to the <strong>Zamfara Maternal & Newborn Emergency Response Network (Z-MERN)</strong>. 
+                    We integrate localized primary healthcare facilities, dispatchable state ambulances, blood banks, and 
+                    a <strong>Gemini AI-powered SMS Gateway</strong> to bypass connectivity gaps, offering immediate life-saving coordination 
+                    for poor rural communities.
+                  </p>
+
+                  {/* Primary Call to Actions */}
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    <button 
+                      onClick={() => setActiveTab('dispatch')}
+                      className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-md hover:shadow-lg transition-all flex items-center gap-2"
+                    >
+                      <span>Report Active Case</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <button 
+                      onClick={() => setActiveTab('sms')}
+                      className="px-6 py-3 bg-blue-950 hover:bg-blue-900 text-white font-bold rounded-lg shadow-md hover:shadow-lg transition-all flex items-center gap-2"
+                    >
+                      <Sparkles className="w-4 h-4 text-emerald-400" />
+                      <span>Try AI SMS Gateway</span>
+                    </button>
+                    <button 
+                      onClick={() => setActiveTab('registry')}
+                      className="px-6 py-3 border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-bold rounded-lg transition-all"
+                    >
+                      Prenatal Registry
+                    </button>
+                  </div>
+
+                  {/* Anti-Poverty Impact highlight */}
+                  <div className="p-4 bg-white border border-emerald-100 rounded-xl max-w-xl shadow-xs">
+                    <h3 className="font-bold text-slate-900 text-xs flex items-center gap-1.5 text-emerald-800">
+                      <Heart className="w-4 h-4 text-emerald-600 shrink-0" />
+                      Poverty Alleviation and Health Equity Impact
+                    </h3>
+                    <p className="text-slate-500 text-[11px] leading-relaxed mt-1">
+                      By guaranteeing fully free state-subsidized ambulance dispatch, blood unit tracking, and referral pathways, Z-MERN shields low-income rural households in Zamfara State from catastrophic out-of-pocket health costs, breaking the vicious cycle of poverty triggered by medical crises.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Right Panel: Real-Time Network Monitor Widget (Dark Aesthetic Frame) */}
+                <div className="w-full lg:w-2/5 bg-slate-950 text-white p-6 rounded-2xl border border-slate-800 shadow-2xl flex flex-col">
+                  <div className="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"></span>
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">Z-MERN Live Telemetry</h3>
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-500">REFRESHED: LIVE</span>
+                  </div>
+
+                  {/* 4 quick stats */}
+                  <div className="grid grid-cols-2 gap-3 mb-4">
+                    <div className="bg-slate-900 border border-slate-800 p-3 rounded-lg">
+                      <p className="text-[10px] text-slate-400 uppercase font-mono font-bold">Network Cases</p>
+                      <h4 className="text-xl font-black text-white mt-0.5">{stats?.emergencyCasesRespondedTo || 127}</h4>
+                      <p className="text-[9px] text-emerald-400 font-mono mt-0.5">● Active Tracking</p>
+                    </div>
+                    <div className="bg-slate-900 border border-slate-800 p-3 rounded-lg">
+                      <p className="text-[10px] text-slate-400 uppercase font-mono font-bold">Free Blood Units</p>
+                      <h4 className="text-xl font-black text-white mt-0.5">{stats?.bloodUnitsAvailable || 43}</h4>
+                      <p className="text-[9px] text-red-400 font-mono mt-0.5">O- Negative Monitored</p>
+                    </div>
+                    <div className="bg-slate-900 border border-slate-800 p-3 rounded-lg">
+                      <p className="text-[10px] text-slate-400 uppercase font-mono font-bold">Midwives Tracked</p>
+                      <h4 className="text-xl font-black text-white mt-0.5">{stats?.midwives || 84}</h4>
+                      <p className="text-[9px] text-blue-400 font-mono mt-0.5">14 LGAs Covered</p>
+                    </div>
+                    <div className="bg-slate-900 border border-slate-800 p-3 rounded-lg">
+                      <p className="text-[10px] text-slate-400 uppercase font-mono font-bold">Ambulance Fleet</p>
+                      <h4 className="text-xl font-black text-white mt-0.5">{stats?.ambulances || 6}</h4>
+                      <p className="text-[9px] text-amber-400 font-mono mt-0.5">En route simulation</p>
+                    </div>
+                  </div>
+
+                  {/* Visual preview list of active emergencies inside live telemetry */}
+                  <div className="flex-1 bg-slate-900 rounded-lg p-3 border border-slate-800 space-y-2">
+                    <p className="text-[10px] font-mono font-bold uppercase text-red-400 flex items-center gap-1.5 mb-2">
+                      <ShieldAlert className="w-3.5 h-3.5 text-red-500" />
+                      Distress Alerts In Queue
+                    </p>
+                    <div className="space-y-2 max-h-[160px] overflow-y-auto pr-1">
+                      {emergencies.filter(e => e.status !== "Resolved").slice(0, 3).map((em) => (
+                        <div key={em.id} className="text-xs bg-slate-950 p-2.5 rounded border border-slate-800 flex justify-between items-center">
+                          <div>
+                            <p className="font-bold text-slate-200">{em.patientName}</p>
+                            <p className="text-[10px] text-slate-400">{em.lga} LGA • {em.symptoms.substring(0, 30)}...</p>
+                          </div>
+                          <span className={`px-1.5 py-0.5 text-[9px] font-extrabold rounded ${
+                            em.severity === 'Critical' ? 'bg-red-950 text-red-400 border border-red-900' : 'bg-orange-950 text-orange-400 border border-orange-900'
+                          }`}>
+                            {em.severity}
+                          </span>
+                        </div>
+                      ))}
+                      {emergencies.filter(e => e.status !== "Resolved").length === 0 && (
+                        <p className="text-[11px] text-slate-500 italic py-4 text-center">No active emergencies in system queue.</p>
+                      )}
+                    </div>
+                    
+                    <button 
+                      onClick={() => setActiveTab('dispatch')}
+                      className="w-full text-center mt-2 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold font-mono text-[10px] uppercase rounded transition-colors"
+                    >
+                      Enter Dispatch Centre →
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+
+            {/* LIVE GIS COMMAND MAP OVERVIEW (Interactive Map Preview with actual map component) */}
+            <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="mb-6 flex flex-col md:flex-row items-start md:items-end justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-widest block">Interactive Live Map Gateway</span>
+                  <h2 className="text-3xl font-black text-blue-950 tracking-tight">Geographic Information System (GIS) Commander</h2>
+                  <p className="text-slate-500 text-sm mt-1">Real-time status of health centers, clinical hubs, active cases, and tracking ambulances in Zamfara State.</p>
+                </div>
+                <button 
+                  onClick={loadData}
+                  className="mt-3 md:mt-0 flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded text-xs font-bold uppercase tracking-wider transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Re-poll GIS
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                {/* Embedded Map Component */}
+                <div className="lg:col-span-3">
+                  <MapGIS 
+                    emergencies={emergencies} 
+                    facilities={facilities} 
+                    ambulances={ambulances} 
+                    onSelectEmergency={(em) => {
+                      setSelectedEmergency(em);
+                      setActiveTab('dispatch');
+                    }}
+                    onSelectFacility={(fac) => {
+                      setSelectedFacilityForBlood(fac);
+                      setActiveTab('clinics');
+                    }}
+                  />
+                </div>
+                
+                {/* Sidebar statistics details */}
+                <div className="space-y-4">
+                  <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs">
+                    <h3 className="font-bold text-blue-950 text-sm mb-3">Facility Distribution</h3>
+                    <div className="space-y-3">
+                      <div>
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="text-slate-600 font-medium">Primary Health Centres</span>
+                          <span className="font-bold text-slate-900">{facilities.filter(f => f.type === 'PHC').length} / 120 statewide</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                          <div className="bg-emerald-500 h-full rounded-full" style={{ width: '40%' }}></div>
+                        </div>
+                      </div>
+                      <div>
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="text-slate-600 font-medium">Referral Hubs & Gen Hospitals</span>
+                          <span className="font-bold text-slate-900">{facilities.filter(f => f.type !== 'PHC').length} registered</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                          <div className="bg-blue-600 h-full rounded-full" style={{ width: '70%' }}></div>
+                        </div>
+                      </div>
+                      <div>
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="text-slate-600 font-medium">Ambulance Fleet Readiness</span>
+                          <span className="font-bold text-slate-900">{ambulances.filter(a => a.status === 'Available').length} / {ambulances.length} Active</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                          <div className="bg-amber-500 h-full rounded-full" style={{ width: '75%' }}></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-blue-900 to-blue-950 text-white p-5 rounded-xl shadow-md space-y-3">
+                    <h3 className="font-bold text-sm text-emerald-400 flex items-center gap-1.5">
+                      <ShieldAlert className="w-4 h-4 text-emerald-400" />
+                      Active Dispatch Flow
+                    </h3>
+                    <p className="text-[11px] text-slate-300 leading-relaxed">
+                      Rural midwives send distress texts. The system parses them, matches coordinates to LGAs, flags available blood stocks at the closest Referral Hubs, and dispatches the nearest ambulance.
+                    </p>
+                    <button 
+                      onClick={() => setActiveTab('dispatch')}
+                      className="w-full text-center py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded transition-colors"
+                    >
+                      Access Dispatch Console
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 10 ANIMATED AND DETAILED CORE STATISTICS SECTION */}
+            <section className="bg-blue-950 text-white py-16">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <span className="text-xs font-mono font-bold tracking-widest text-emerald-400 uppercase">Zamfara Maternal Infrastructure</span>
+                <h2 className="text-3xl font-black text-white mt-1">Z-MERN System Network Metrics</h2>
+                <p className="text-slate-400 max-w-xl mx-auto text-sm mt-2">
+                  Consolidated state-wide statistics demonstrating healthcare coverage and responsiveness supporting Poverty Reduction and Health SDG.
+                </p>
+
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mt-12">
+                  <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
+                    <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Registered Mothers</p>
+                    <h4 className="text-4xl font-extrabold text-emerald-400 mt-2">{stats?.registeredPregnantWomen || 425}</h4>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Prenatal network tracking</span>
+                  </div>
+                  <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
+                    <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Newborn Records</p>
+                    <h4 className="text-4xl font-extrabold text-blue-400 mt-2">{stats?.newbornRecords || 184}</h4>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Safe deliveries logged</span>
+                  </div>
+                  <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
+                    <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Clinics & PHCs</p>
+                    <h4 className="text-4xl font-extrabold text-white mt-2">{stats?.primaryHealthCentres || 4}</h4>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Rural health centers</span>
+                  </div>
+                  <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
+                    <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Midwives Tracked</p>
+                    <h4 className="text-4xl font-extrabold text-emerald-400 mt-2">{stats?.midwives || 84}</h4>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Active on-call roster</span>
+                  </div>
+                  <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
+                    <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Doctors on Duty</p>
+                    <h4 className="text-4xl font-extrabold text-blue-400 mt-2">{stats?.doctors || 28}</h4>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Emergency physicians</span>
+                  </div>
+
+                  <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
+                    <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Active Ambulances</p>
+                    <h4 className="text-4xl font-extrabold text-white mt-2">{stats?.ambulances || 6}</h4>
+                    <span className="text-[10px] text-slate-500 mt-1 block">With GIS tracking</span>
+                  </div>
+                  <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
+                    <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Blood Stock Units</p>
+                    <h4 className="text-4xl font-extrabold text-red-400 mt-2">{stats?.bloodUnitsAvailable || 108}</h4>
+                    <span className="text-[10px] text-slate-500 mt-1 block">O+, O-, A+, B+ recorded</span>
+                  </div>
+                  <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
+                    <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Total Responded Cases</p>
+                    <h4 className="text-4xl font-extrabold text-emerald-400 mt-2">{stats?.emergencyCasesRespondedTo || 127}</h4>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Emergency responses completed</span>
+                  </div>
+                  <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
+                    <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Referral Hospitals</p>
+                    <h4 className="text-4xl font-extrabold text-blue-400 mt-2">{stats?.referralHospitals || 2}</h4>
+                    <span className="text-[10px] text-slate-500 mt-1 block">High level care hubs</span>
+                  </div>
+                  <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
+                    <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Zamfara LGAs</p>
+                    <h4 className="text-4xl font-extrabold text-white mt-2">14</h4>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Full territorial coverage</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* KEY FEATURES (Bento Grid Style layout) */}
+            <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-center max-w-3xl mx-auto mb-12">
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest">Platform Capabilities</span>
+                <h2 className="text-3xl font-black text-blue-950 tracking-tight mt-1">Robust Emergency Services Roster</h2>
+                <p className="text-slate-500 text-sm mt-2">Discover how Z-MERN delivers real-time technical integration to save rural lives without relying on smart-phone network dependency.</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {[
+                  { 
+                    icon: <ShieldAlert className="w-6 h-6 text-red-600" />, 
+                    title: "Emergency Response", 
+                    desc: "State-wide alarm queue with triage processing. Immediate notifications forwarded directly to rural coordinators." 
+                  },
+                  { 
+                    icon: <Sparkles className="w-6 h-6 text-emerald-600" />, 
+                    title: "AI-powered SMS Processing", 
+                    desc: "Uses Gemini LLM technology on the backend to parse unstructured text alerts sent by rural midwives into dispatch records." 
+                  },
+                  { 
+                    icon: <Truck className="w-6 h-6 text-blue-600" />, 
+                    title: "Live Ambulance Tracking", 
+                    desc: "Simulated GIS positioning that automatically calculates distances to clinics and updates driver tracking statuses." 
+                  },
+                  { 
+                    icon: <Hospital className="w-6 h-6 text-emerald-600" />, 
+                    title: "Referral Management", 
+                    desc: "Ensures patients are transported specifically to facilities with vacant beds, medical doctors on duty, and matching blood." 
+                  },
+                  { 
+                    icon: <Layers className="w-6 h-6 text-blue-600" />, 
+                    title: "Hospital Directory", 
+                    desc: "Comprehensive on-duty staff tracking, bedding statuses, and clinic point-of-contacts for all 14 state LGAs." 
+                  },
+                  { 
+                    icon: <Droplet className="w-6 h-6 text-red-600" />, 
+                    title: "Blood Bank Management", 
+                    desc: "Real-time blood stockpile tracking for O+, O-, A+, B+, and AB+ blood types at central referral hubs in Zamfara." 
+                  },
+                  { 
+                    icon: <Map className="w-6 h-6 text-emerald-600" />, 
+                    title: "Interactive GIS Map", 
+                    desc: "A custom rendered state map illustrating PHCs, referral hospitals, active distress zones, and moving emergency vehicles." 
+                  },
+                  { 
+                    icon: <Activity className="w-6 h-6 text-blue-600" />, 
+                    title: "Real-time Dashboard", 
+                    desc: "Live analytics monitors summarizing network activities, resolved incidents, safe deliveries, and critical alerts." 
+                  },
+                  { 
+                    icon: <Users className="w-6 h-6 text-emerald-600" />, 
+                    title: "Secure Authentication", 
+                    desc: "Credentialed access portals for state dispatchers, local clinical directors, and roving healthcare midwives." 
+                  }
+                ].map((feature, idx) => (
+                  <div key={idx} className="bg-white border border-slate-200 p-6 rounded-xl hover:shadow-md transition-shadow group">
+                    <div className="w-12 h-12 rounded-lg bg-slate-50 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                      {feature.icon}
+                    </div>
+                    <h3 className="font-bold text-slate-900 text-lg mb-2">{feature.title}</h3>
+                    <p className="text-slate-500 text-xs leading-relaxed">{feature.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* SERVICES CAROUSEL-GRID */}
+            <section className="bg-slate-100 py-16 border-y border-slate-200">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12">
+                  <div>
+                    <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest block">How We Save Lives</span>
+                    <h2 className="text-3xl font-black text-blue-950 tracking-tight mt-1">Comprehensive Maternal & Newborn Care Services</h2>
+                  </div>
+                  <p className="text-slate-500 text-sm max-w-md mt-2 md:mt-0">
+                    Z-MERN supports state clinical staff through structured logistical channels designed specifically for the unique geographical landscape of Northern Nigeria.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs hover:shadow-sm">
+                    <div className="h-40 bg-emerald-600 flex items-center justify-center text-white relative">
+                      <Heart className="w-16 h-16 opacity-20 absolute" />
+                      <span className="font-black text-xl tracking-tight">MATERNAL EMERGENCY CARE</span>
+                    </div>
+                    <div className="p-6">
+                      <h4 className="font-bold text-lg text-slate-900 mb-2">Complications Management</h4>
+                      <p className="text-slate-500 text-xs leading-relaxed">
+                        Rapid response and treatment protocols for eclampsia, severe postpartum hemorrhages, and obstructed labor, backed by specialized medical personnel.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs hover:shadow-sm">
+                    <div className="h-40 bg-blue-900 flex items-center justify-center text-white relative">
+                      <Activity className="w-16 h-16 opacity-20 absolute" />
+                      <span className="font-black text-xl tracking-tight">NEWBORN EMERGENCY CARE</span>
+                    </div>
+                    <div className="p-6">
+                      <h4 className="font-bold text-lg text-slate-900 mb-2">Neonatal Resuscitation & Support</h4>
+                      <p className="text-slate-500 text-xs leading-relaxed">
+                        Coordination of incubator transfers, emergency therapies, and newborn respiratory relief for rural health facilities lacking deep equipment.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs hover:shadow-sm">
+                    <div className="h-40 bg-red-600 flex items-center justify-center text-white relative">
+                      <Truck className="w-16 h-16 opacity-20 absolute" />
+                      <span className="font-black text-xl tracking-tight">AMBULANCE DISPATCH & CORRIDORS</span>
+                    </div>
+                    <div className="p-6">
+                      <h4 className="font-bold text-lg text-slate-900 mb-2">State-Subsidized Transport</h4>
+                      <p className="text-slate-500 text-xs leading-relaxed">
+                        A dedicated fleet of high-terrain ambulances designed for rough rural roads, fully dispatched via radio and mobile telecom links.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* TESTIMONIALS SECTION AND LOGO TRUST BAR */}
+            <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-center max-w-3xl mx-auto mb-12">
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest">Voices of Impact</span>
+                <h2 className="text-3xl font-black text-blue-950 tracking-tight mt-1">Tested in the Field, Trusted by Mothers</h2>
+                <p className="text-slate-500 text-sm mt-2">Hear from the medical heroes, nurses, and families experiencing the clinical impact of Z-MERN across Nigeria.</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-white border border-slate-200 p-6 rounded-xl flex flex-col justify-between">
+                  <p className="text-slate-600 italic text-xs leading-relaxed">
+                    "Z-MERN has revolutionized how we handle referrals. In Zurmi, transferring a critical patient experiencing postpartum hemorrhage used to take hours of searching for transport. Now, a single alert gets an ambulance dispatched directly to us."
+                  </p>
+                  <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-3">
+                    <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-800 font-bold text-sm">MZ</div>
+                    <div>
+                      <h4 className="font-bold text-slate-900 text-xs">Maryam Zurmi</h4>
+                      <p className="text-[10px] text-slate-400">Roving Midwife, Zurmi LGA</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 p-6 rounded-xl flex flex-col justify-between">
+                  <p className="text-slate-600 italic text-xs leading-relaxed">
+                    "During active convulsive eclampsia in a remote settlement, my sister was dying. The health worker sent an SMS text. Within minutes, the Z-MERN system parsed it and we received an ambulance that saved both mother and child without cost."
+                  </p>
+                  <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-3">
+                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-800 font-bold text-sm">HA</div>
+                    <div>
+                      <h4 className="font-bold text-slate-900 text-xs">Halima Aliyu</h4>
+                      <p className="text-[10px] text-slate-400">Beneficiary Family, Anka LGA</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 p-6 rounded-xl flex flex-col justify-between">
+                  <p className="text-slate-600 italic text-xs leading-relaxed">
+                    "The blood tracking directory is the finest addition. We can verify O-negative blood stock live at Gusau FMC before a critical transfer leaves Talata Mafara, optimizing medical decisions instantly."
+                  </p>
+                  <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-3">
+                    <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center text-red-800 font-bold text-sm">DB</div>
+                    <div>
+                      <h4 className="font-bold text-slate-900 text-xs">Dr. Bello Ibrahim</h4>
+                      <p className="text-[10px] text-slate-400">Chief Medical Officer, Gusau FMC</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Partnership logos block */}
+              <div className="mt-16 border-t border-slate-200 pt-10">
+                <p className="text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6">In Strategic Partnership With</p>
+                <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 grayscale opacity-60">
+                  <span className="font-black text-slate-800 text-sm tracking-widest">ZAMFARA STATE MINISTRY OF HEALTH</span>
+                  <span className="font-black text-slate-800 text-sm">WORLD HEALTH ORGANIZATION</span>
+                  <span className="font-black text-slate-800 text-sm">UNICEF</span>
+                  <span className="font-black text-slate-800 text-sm">NPHCDA</span>
+                </div>
+              </div>
+            </section>
+
+            {/* NEWS & ANNOUNCEMENTS PANEL */}
+            <section className="bg-slate-50 py-16 border-t border-slate-200">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex justify-between items-end mb-8">
+                  <div>
+                    <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest block">Updates & Bulletins</span>
+                    <h2 className="text-3xl font-black text-blue-950 tracking-tight mt-1">Healthcare Announcements</h2>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="bg-white border border-slate-200 p-6 rounded-xl flex gap-4">
+                    <div className="p-3 bg-emerald-50 text-emerald-600 rounded-lg h-12 w-12 flex items-center justify-center shrink-0">
+                      <CheckCircle className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-mono">July 5, 2026</span>
+                      <h4 className="font-bold text-slate-900 mt-1">Additional Ambulances Dispatched to Bakura and Birnin Magaji</h4>
+                      <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
+                        To further enhance coverage, the State Ministry of Health has integrated 2 newer, rugged land cruisers into our dispatch framework to safeguard pregnant women in remote sectors.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-slate-200 p-6 rounded-xl flex gap-4">
+                    <div className="p-3 bg-red-50 text-red-600 rounded-lg h-12 w-12 flex items-center justify-center shrink-0">
+                      <AlertTriangle className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-mono">July 1, 2026</span>
+                      <h4 className="font-bold text-slate-900 mt-1">State Blood Stock Initiative: Free Donation Rewards</h4>
+                      <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
+                        Z-MERN and FMC Gusau have announced an emergency community drive to replenish O-negative blood stock. Local clinics are offering free pediatric health coupons for donors.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* FREQUENTLY ASKED QUESTIONS (FAQ) */}
+            <section className="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-center mb-12">
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest">Need Assistance?</span>
+                <h2 className="text-3xl font-black text-blue-950 tracking-tight mt-1">Frequently Asked Questions</h2>
+              </div>
+
+              <div className="space-y-3">
+                {[
+                  {
+                    q: "Who is eligible to use the Z-MERN emergency response network?",
+                    a: "Any resident of Zamfara State requiring immediate transport or clinical support for a maternal pregnancy complication or a newborn emergency is fully eligible. All coordinated ambulance and referral services are 100% free of charge."
+                  },
+                  {
+                    q: "How does the AI SMS processing help in remote villages?",
+                    a: "Many rural locations in Northern Nigeria have weak or non-existent internet data connectivity but retain cellular SMS support. Local midwives can draft a simple text describing the emergency. Our Gemini AI backend instantly parses the text into organized clinical fields on the central dispatcher screen, bypassing the need for modern smartphones."
+                  },
+                  {
+                    q: "How can pregnant mothers register in the prenatal registry?",
+                    a: "Mothers can register at any Primary Health Centre (PHC) across the 14 LGAs, or directly through roving network midwives who log details into Z-MERN. Early tracking enables midwives to monitor blood pressure and allocate appropriate birth referral facilities prior to active labor."
+                  },
+                  {
+                    q: "How do ambulances receive coordinates without maps in villages?",
+                    a: "Our dispatch engine resolves specified village landmarks (e.g., 'Anka central quarters near the market clinic') and guides drivers through optimized radio coordination alongside their integrated GPS compass directions."
+                  }
+                ].map((faq, idx) => (
+                  <div key={idx} className="bg-white border border-slate-200 rounded-xl overflow-hidden transition-all">
+                    <button 
+                      onClick={() => setActiveFAQ(activeFAQ === idx ? null : idx)}
+                      className="w-full text-left p-5 flex justify-between items-center hover:bg-slate-55/40 transition-colors"
+                    >
+                      <span className="font-bold text-slate-950 text-sm">{faq.q}</span>
+                      <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${activeFAQ === idx ? 'transform rotate-180' : ''}`} />
+                    </button>
+                    {activeFAQ === idx && (
+                      <div className="p-5 bg-slate-50 border-t border-slate-100 text-xs text-slate-600 leading-relaxed">
+                        {faq.a}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* CONTACT US (Geometric balance format with inline map mockup) */}
+            <section className="py-16 bg-white border-t border-slate-200">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <div>
+                  <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest block">Get in Touch</span>
+                  <h2 className="text-3xl font-black text-blue-950 tracking-tight mt-1">We are here to support you</h2>
+                  <p className="text-slate-500 text-sm mt-3 leading-relaxed">
+                    If you represent an international health agency, NGO, state clinic director, or community leader, 
+                    please reach out to us. We coordinate closely to maximize health reach across Northern Nigeria.
+                  </p>
+
+                  <div className="mt-8 space-y-4 text-xs">
+                    <div className="flex items-center gap-3 text-slate-600">
+                      <Phone className="w-5 h-5 text-emerald-600 shrink-0" />
+                      <span>+234 (0) 803 123 4567 • Emergency Hotline: 112 (Statewide)</span>
+                    </div>
+                    <div className="flex items-center gap-3 text-slate-600">
+                      <Mail className="w-5 h-5 text-emerald-600 shrink-0" />
+                      <span>support@zmern-health.gov.ng</span>
+                    </div>
+                    <div className="flex items-center gap-3 text-slate-600">
+                      <MapPin className="w-5 h-5 text-emerald-600 shrink-0" />
+                      <span>State Secretariat Complex, Sani Abacha Way, Gusau, Zamfara State, Nigeria</span>
+                    </div>
+                  </div>
+
+                  {/* Styled mock google map */}
+                  <div className="mt-6 bg-slate-100 h-48 rounded-xl border border-slate-200 overflow-hidden relative">
+                    <div className="absolute inset-0 bg-cover bg-center opacity-40" style={{ backgroundImage: "url('https://api.mapbox.com/styles/v1/mapbox/dark-v10/static/7.0,12.0,5,0/400x200?access_token=mock')" }}></div>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-slate-900/60 text-white">
+                      <MapPin className="w-8 h-8 text-red-500 animate-bounce mb-1" />
+                      <p className="font-bold text-xs">Z-MERN Central Dispatch Headquarters</p>
+                      <p className="text-[10px] text-slate-300">Gusau State Secretariat Complex</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-slate-50 border border-slate-200 p-6 rounded-2xl shadow-xs">
+                  <h3 className="font-bold text-blue-950 text-lg mb-4">Send a Support Request</h3>
+                  
+                  {contactSubmitted ? (
+                    <div className="p-4 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5" />
+                      <span>Thank you! Your inquiry has been forwarded to our state administrator team.</span>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleContactSubmit} className="space-y-4 text-xs">
+                      <div>
+                        <label className="block text-slate-700 font-bold mb-1.5">Full Name</label>
+                        <input 
+                          type="text" 
+                          required
+                          value={contactForm.name}
+                          onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                          className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-slate-700 font-bold mb-1.5">Email Address</label>
+                          <input 
+                            type="email" 
+                            value={contactForm.email}
+                            onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                            className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-slate-700 font-bold mb-1.5">Subject</label>
+                          <input 
+                            type="text" 
+                            value={contactForm.subject}
+                            onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
+                            className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-slate-700 font-bold mb-1.5">Message / Inquiry Details</label>
+                        <textarea 
+                          rows={4}
+                          required
+                          value={contactForm.message}
+                          onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                          className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                          placeholder="Please let us know how we can collaborate."
+                        ></textarea>
+                      </div>
+                      <button 
+                        type="submit" 
+                        className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded shadow-md hover:shadow-lg transition-all"
+                      >
+                        Submit Support Request
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            </section>
+
+          </div>
+        )}
+
+        {/* TAB 2: ACTIVE DISPATCH COMMAND HUB */}
+        {activeTab === 'dispatch' && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in" id="report-incident-section">
+            <div className="mb-6">
+              <span className="text-xs font-bold text-red-600 uppercase tracking-wider block">Crisis Coordination</span>
+              <h1 className="text-3xl font-black text-blue-950">Active Emergency & Dispatch Command</h1>
+              <p className="text-slate-500 text-xs mt-1">Manual intake portal and real-time dispatch dashboard for incoming distress cases.</p>
+            </div>
+
+            {dispatchSuccess && (
+              <div className="mb-6 p-4 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs flex items-center gap-2 animate-pulse">
+                <CheckCircle className="w-5 h-5 text-emerald-600" />
+                <span>Ambulance crew dispatched successfully! View live progress on the GIS Map.</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              
+              {/* Manual Intake Form Panel */}
+              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs h-fit">
+                <h3 className="font-extrabold text-blue-950 text-base mb-4 flex items-center gap-1.5">
+                  <ShieldAlert className="w-5 h-5 text-red-600" />
+                  Manual Intake Form
+                </h3>
+
+                {emergencySuccess && (
+                  <div className="mb-4 p-3 bg-emerald-100 text-emerald-800 rounded border border-emerald-200 text-xs">
+                    Emergency reported successfully. Case loaded into dispatch queue.
+                  </div>
+                )}
+
+                <form onSubmit={handleReportEmergency} className="space-y-4 text-xs">
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Patient Name</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="e.g. Fatima Umar"
+                      value={emergencyForm.patientName}
+                      onChange={(e) => setEmergencyForm({ ...emergencyForm, patientName: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">Phone Number</label>
+                      <input 
+                        type="text" 
+                        placeholder="+234..."
+                        value={emergencyForm.phoneNumber}
+                        onChange={(e) => setEmergencyForm({ ...emergencyForm, phoneNumber: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">Target LGA</label>
+                      <select 
+                        value={emergencyForm.lga}
+                        onChange={(e) => setEmergencyForm({ ...emergencyForm, lga: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                      >
+                        {['Anka', 'Bakura', 'Birnin Magaji', 'Bukkuyum', 'Bungudu', 'Gummi', 'Gusau', 'Kaura Namoda', 'Maradun', 'Maru', 'Shinkafi', 'Talata Mafara', 'Tsafe', 'Zurmi'].map((lga) => (
+                          <option key={lga} value={lga}>{lga}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Specific Location / Landmark</label>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. Near Sambo Village Clinic"
+                      value={emergencyForm.locationDetail}
+                      onChange={(e) => setEmergencyForm({ ...emergencyForm, locationDetail: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Primary Distress Symptoms</label>
+                    <textarea 
+                      required
+                      rows={3}
+                      placeholder="Describe symptoms, e.g. postpartum hemorrhage, seizure..."
+                      value={emergencyForm.symptoms}
+                      onChange={(e) => setEmergencyForm({ ...emergencyForm, symptoms: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                    ></textarea>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Severity Level</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {['Critical', 'High', 'Moderate'].map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => setEmergencyForm({ ...emergencyForm, severity: lvl as any })}
+                          className={`py-2 px-1 rounded font-bold uppercase text-[10px] border text-center transition-all ${
+                            emergencyForm.severity === lvl 
+                              ? lvl === 'Critical' ? 'bg-red-600 text-white border-red-700 shadow-sm' : lvl === 'High' ? 'bg-orange-500 text-white border-orange-600 shadow-sm' : 'bg-yellow-500 text-white border-yellow-600 shadow-sm'
+                              : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200'
+                          }`}
+                        >
+                          {lvl}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button 
+                    type="submit"
+                    className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-extrabold uppercase tracking-wider rounded shadow-md hover:shadow-lg transition-all"
+                  >
+                    Load Case & Trigger Alert
+                  </button>
+                </form>
+
+                <div className="mt-4 border-t border-slate-200 pt-4 text-[11px] text-slate-500 leading-relaxed">
+                  <Info className="w-4 h-4 text-emerald-600 inline mr-1" />
+                  Cases uploaded manually here or ingested from our <strong>Gemini AI SMS simulator gateway</strong> instantly update state dispatcher monitors.
+                </div>
+              </div>
+
+              {/* Central Case Dispatch List Panel */}
+              <div className="lg:col-span-2 space-y-6">
+                
+                {/* Active queue display */}
+                <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                    <h3 className="font-extrabold text-blue-950 text-base flex items-center gap-1.5">
+                      <Clock className="w-5 h-5 text-emerald-600" />
+                      Incoming Crisis Queue
+                    </h3>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-slate-500">Filter Severity:</span>
+                      <select 
+                        value={filterSeverity}
+                        onChange={(e) => setFilterSeverity(e.target.value)}
+                        className="bg-slate-50 border border-slate-200 rounded px-2.5 py-1 text-xs text-slate-700 focus:outline-none"
+                      >
+                        <option value="all">All Cases</option>
+                        <option value="Critical">Critical Only</option>
+                        <option value="High">High Only</option>
+                        <option value="Moderate">Moderate Only</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left text-slate-600">
+                      <thead className="text-[10px] text-slate-400 uppercase bg-slate-50 font-mono">
+                        <tr>
+                          <th className="px-4 py-3">Patient</th>
+                          <th className="px-4 py-3">LGA & Location</th>
+                          <th className="px-4 py-3">Symptoms</th>
+                          <th className="px-4 py-3">Severity</th>
+                          <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredEmergencies.map((em) => (
+                          <tr key={em.id} className="hover:bg-slate-50 transition-colors">
+                            <td className="px-4 py-3.5 font-bold text-slate-900">
+                              {em.patientName}
+                              <p className="text-[10px] font-normal text-slate-400">{em.phoneNumber}</p>
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <span className="font-semibold text-slate-800 block">{em.lga}</span>
+                              <span className="text-[10px] text-slate-500 block max-w-[140px] truncate">{em.locationDetail}</span>
+                            </td>
+                            <td className="px-4 py-3.5 max-w-[180px] truncate">
+                              {em.symptoms}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                em.severity === 'Critical' ? 'bg-red-100 text-red-700' : em.severity === 'High' ? 'bg-orange-100 text-orange-700' : 'bg-yellow-100 text-yellow-700'
+                              }`}>
+                                {em.severity}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 w-fit ${
+                                em.status === 'Resolved' ? 'bg-emerald-100 text-emerald-800' : em.status === 'Dispatched' ? 'bg-blue-100 text-blue-800' : 'bg-red-50 text-red-700 animate-pulse'
+                              }`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${em.status === 'Resolved' ? 'bg-emerald-600' : em.status === 'Dispatched' ? 'bg-blue-600' : 'bg-red-600 animate-ping'}`} />
+                                {em.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3.5 text-right space-y-1">
+                              {em.status === 'Pending' && (
+                                <button
+                                  onClick={() => {
+                                    setSelectedEmergency(em);
+                                    // Set default ambulance from patient LGA if possible
+                                    const matchAmb = ambulances.find(a => a.lga === em.lga && a.status === 'Available');
+                                    if (matchAmb) setDispatchAmbulanceId(matchAmb.id);
+                                    // Set default facility in LGA
+                                    const matchFac = facilities.find(f => f.lga === em.lga);
+                                    if (matchFac) setDispatchFacilityId(matchFac.id);
+                                  }}
+                                  className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold uppercase text-[10px] transition-all tracking-wider"
+                                >
+                                  Dispatch Crew
+                                </button>
+                              )}
+                              {em.status === 'Dispatched' && (
+                                <button
+                                  onClick={() => handleResolveEmergency(em.id, "Stabilized & Transferred")}
+                                  className="px-2.5 py-1.5 bg-blue-900 hover:bg-blue-950 text-white rounded font-bold uppercase text-[10px] transition-all tracking-wider"
+                                >
+                                  Resolve Case
+                                </button>
+                              )}
+                              {em.status === 'Resolved' && (
+                                <span className="text-[10px] text-slate-400 font-mono">Completed</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                        {filteredEmergencies.length === 0 && (
+                          <tr>
+                            <td colSpan={6} className="text-center py-10 text-slate-400 italic">No emergencies matched filters.</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Dispatch Modal (when selectedEmergency is active) */}
+                {selectedEmergency && (
+                  <div className="bg-gradient-to-br from-slate-900 to-blue-950 text-white border border-slate-700 rounded-xl p-6 shadow-2xl animate-fade-in">
+                    <div className="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
+                      <div>
+                        <h4 className="font-extrabold text-slate-100 text-base">Resource Dispatch Console</h4>
+                        <p className="text-slate-400 text-xs mt-0.5">Patient: {selectedEmergency.patientName} ({selectedEmergency.lga} LGA)</p>
+                      </div>
+                      <button 
+                        onClick={() => setSelectedEmergency(null)}
+                        className="text-slate-400 hover:text-white font-bold"
+                      >
+                        [✕ Close]
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleDispatch} className="space-y-4 text-xs">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-slate-300 font-bold mb-1.5">Assign Available Ambulance</label>
+                          <select
+                            required
+                            value={dispatchAmbulanceId}
+                            onChange={(e) => setDispatchAmbulanceId(e.target.value)}
+                            className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
+                          >
+                            <option value="">-- Choose Ambulance --</option>
+                            {ambulances.map((amb) => (
+                              <option key={amb.id} value={amb.id}>
+                                {amb.plateNumber} ({amb.driverName} - {amb.lga}) - {amb.status}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-slate-300 font-bold mb-1.5">Target Referral Hospital</label>
+                          <select
+                            required
+                            value={dispatchFacilityId}
+                            onChange={(e) => setDispatchFacilityId(e.target.value)}
+                            className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
+                          >
+                            <option value="">-- Choose Referral Facility --</option>
+                            {facilities.map((fac) => (
+                              <option key={fac.id} value={fac.id}>
+                                {fac.name} ({fac.type} - {fac.lga}) - Beds: {fac.bedsAvailable}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-300 font-bold mb-1.5">Radio Dispatch Instructions / Notes</label>
+                        <textarea
+                          rows={2}
+                          placeholder="e.g. Preparing O+ Blood stockpile. ETA 15 minutes."
+                          value={dispatchNotes}
+                          onChange={(e) => setDispatchNotes(e.target.value)}
+                          className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
+                        ></textarea>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <button
+                          type="submit"
+                          className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold uppercase rounded shadow-md transition-all"
+                        >
+                          Confirm Dispatch & Open Route
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedEmergency(null)}
+                          className="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
+
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: PRENATAL RECONSTRUCTION REGISTRY */}
+        {activeTab === 'registry' && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in" id="maternal-registry-section">
+            <div className="mb-6">
+              <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Health Equity Initiative</span>
+              <h1 className="text-3xl font-black text-blue-950">Maternal Pregnancy & Prenatal Registry</h1>
+              <p className="text-slate-500 text-xs mt-1">Prenatal logging to proactively flag risk profiles before labor, preventing emergency delay deaths.</p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              
+              {/* Registration Intake Form */}
+              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs h-fit">
+                <h3 className="font-extrabold text-blue-950 text-base mb-4 flex items-center gap-1.5">
+                  <Users className="w-5 h-5 text-emerald-600" />
+                  Maternal Registry Form
+                </h3>
+
+                {registerSuccess && (
+                  <div className="mb-4 p-3 bg-emerald-100 text-emerald-800 rounded border border-emerald-200 text-xs">
+                    Mother registered successfully in prenatal tracking database.
+                  </div>
+                )}
+
+                <form onSubmit={handleRegisterMother} className="space-y-4 text-xs">
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Full Name</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="e.g. Halima Zurmi"
+                      value={registerForm.name}
+                      onChange={(e) => setRegisterForm({ ...registerForm, name: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">Age</label>
+                      <input 
+                        type="number" 
+                        required
+                        placeholder="e.g. 24"
+                        value={registerForm.age}
+                        onChange={(e) => setRegisterForm({ ...registerForm, age: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">Target LGA</label>
+                      <select 
+                        value={registerForm.lga}
+                        onChange={(e) => setRegisterForm({ ...registerForm, lga: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                      >
+                        {['Anka', 'Bakura', 'Birnin Magaji', 'Bukkuyum', 'Bungudu', 'Gummi', 'Gusau', 'Kaura Namoda', 'Maradun', 'Maru', 'Shinkafi', 'Talata Mafara', 'Tsafe', 'Zurmi'].map((lga) => (
+                          <option key={lga} value={lga}>{lga}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">EDD (Est Delivery Date)</label>
+                      <input 
+                        type="date" 
+                        required
+                        value={registerForm.edd}
+                        onChange={(e) => setRegisterForm({ ...registerForm, edd: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">Risk Level</label>
+                      <select 
+                        value={registerForm.riskLevel}
+                        onChange={(e) => setRegisterForm({ ...registerForm, riskLevel: e.target.value as any })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                      >
+                        <option value="Low">Low Risk</option>
+                        <option value="Medium">Medium Risk</option>
+                        <option value="High">High Risk</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Phone Number</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="e.g. +234 803 111 2222"
+                      value={registerForm.phoneNumber}
+                      onChange={(e) => setRegisterForm({ ...registerForm, phoneNumber: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Assigned District Midwife</label>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. Midwife Maryam Zurmi"
+                      value={registerForm.assignedMidwife}
+                      onChange={(e) => setRegisterForm({ ...registerForm, assignedMidwife: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Prenatal Notes (Hypertension, Blood count...)</label>
+                    <textarea 
+                      rows={2}
+                      placeholder="e.g. Checked for anemia, under weekly BP monitoring..."
+                      value={registerForm.notes}
+                      onChange={(e) => setRegisterForm({ ...registerForm, notes: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                    ></textarea>
+                  </div>
+
+                  <button 
+                    type="submit"
+                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold uppercase tracking-wider rounded shadow-md transition-all"
+                  >
+                    Register Pregnant Mother
+                  </button>
+                </form>
+              </div>
+
+              {/* Maternal registry table panel */}
+              <div className="lg:col-span-2 space-y-4">
+                <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                    <h3 className="font-extrabold text-blue-950 text-base">Registered Mothers</h3>
+                    
+                    {/* Search Field */}
+                    <div className="relative w-full sm:w-64 text-xs">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-2.5" />
+                      <input 
+                        type="text"
+                        placeholder="Search name, phone, LGA..."
+                        value={searchMothers}
+                        onChange={(e) => setSearchMothers(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded pl-9 pr-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left text-slate-600">
+                      <thead className="text-[10px] text-slate-400 uppercase bg-slate-50 font-mono">
+                        <tr>
+                          <th className="px-4 py-3">Mother Name</th>
+                          <th className="px-4 py-3">LGA & Phone</th>
+                          <th className="px-4 py-3">Est Delivery (EDD)</th>
+                          <th className="px-4 py-3">Assigned Midwife</th>
+                          <th className="px-4 py-3">Risk Level</th>
+                          <th className="px-4 py-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredMothers.map((m) => (
+                          <tr key={m.id} className="hover:bg-slate-50 transition-colors">
+                            <td className="px-4 py-3 font-bold text-slate-950">
+                              {m.name}
+                              <span className="text-[10px] font-normal text-slate-400 block">Age: {m.age}</span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className="font-semibold block text-slate-800">{m.lga}</span>
+                              <span className="text-[10px] text-slate-400 block">{m.phoneNumber}</span>
+                            </td>
+                            <td className="px-4 py-3 font-mono font-semibold">
+                              {m.edd}
+                            </td>
+                            <td className="px-4 py-3">
+                              {m.assignedMidwife}
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                m.riskLevel === 'High' ? 'bg-red-100 text-red-700' : m.riskLevel === 'Medium' ? 'bg-orange-100 text-orange-700' : 'bg-emerald-100 text-emerald-700'
+                              }`}>
+                                {m.riskLevel}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                m.status === 'Delivered' ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-800'
+                              }`}>
+                                {m.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                        {filteredMothers.length === 0 && (
+                          <tr>
+                            <td colSpan={6} className="text-center py-10 text-slate-400 italic">No registered mothers found.</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Anti-poverty education cards */}
+                <div className="bg-emerald-50 border border-emerald-100 p-6 rounded-xl flex items-start gap-4">
+                  <div className="p-3 bg-emerald-600 text-white rounded-lg shrink-0">
+                    <Heart className="w-6 h-6 animate-pulse" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-emerald-950 text-sm mb-1">Catastrophic Expenditure Safe Guard</h4>
+                    <p className="text-slate-600 text-xs leading-relaxed">
+                      Statistically, medical crises are the number-one driver of temporary rural families dropping below the extreme poverty line in Sub-Saharan Africa. 
+                      By tracking mothers antenatally, Z-MERN proactively coordinates free clinical care, protecting family cattle, crops, and household assets from distressed medical sales.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: GEMINI AI SMS GATEWAY SIMULATOR */}
+        {activeTab === 'sms' && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in" id="sms-gate-section">
+            <div className="mb-6 flex items-start gap-3 justify-between">
+              <div>
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Artificial Intelligence Integration</span>
+                <h1 className="text-3xl font-black text-blue-950 flex items-center gap-2">
+                  <Sparkles className="w-7 h-7 text-emerald-500 animate-pulse" />
+                  Gemini AI SMS Gateway Simulator
+                </h1>
+                <p className="text-slate-500 text-xs mt-1">Simulate rural SMS alerts. The system uses the <strong>Gemini 3.5 Flash Model</strong> to translate unstructured texts into immediate structured cases.</p>
+              </div>
+              <span className="px-2 py-1 bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-mono font-bold rounded">
+                SERVER-SIDE INTEGRATION ACTIVE
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              
+              {/* Simulator Input Box */}
+              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4">
+                <h3 className="font-extrabold text-blue-950 text-base mb-2">Simulate Incoming Distress SMS</h3>
+                
+                {/* Templates Selector */}
+                <div className="space-y-2">
+                  <span className="text-[10px] uppercase font-mono font-bold text-slate-400">Sample Templates (Click to fill)</span>
+                  <div className="flex flex-col gap-1.5 text-xs">
+                    {SMS_TEMPLATES.map((tpl, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          setSmsInput(tpl.text);
+                        }}
+                        className="text-left px-3 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded font-medium text-slate-700 transition-all text-[11px]"
+                      >
+                        {tpl.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100 pt-4 space-y-3 text-xs">
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1.5">Sender Mobile Number</label>
+                    <input 
+                      type="text"
+                      value={smsSender}
+                      onChange={(e) => setSmsSender(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-950 font-mono text-xs focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1.5">Raw SMS Message Text Content</label>
+                    <textarea 
+                      rows={5}
+                      required
+                      placeholder="Write your own alert..."
+                      value={smsInput}
+                      onChange={(e) => setSmsInput(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-950 font-mono text-xs focus:outline-none"
+                    ></textarea>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={parsingSms || !smsInput.trim()}
+                  onClick={handleParseSMS}
+                  className="w-full py-3 bg-blue-950 hover:bg-blue-900 disabled:bg-slate-200 disabled:text-slate-400 text-white font-extrabold uppercase tracking-wider rounded shadow transition-all flex items-center justify-center gap-2"
+                >
+                  {parsingSms ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Gemini Processing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>Process alert via Gemini AI</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Translation structured results panel */}
+              <div className="lg:col-span-2 space-y-6">
+                
+                {/* Result Block */}
+                {parsedResult ? (
+                  <div className="bg-gradient-to-br from-slate-900 to-blue-950 text-white border border-slate-800 rounded-xl p-6 shadow-2xl space-y-4 animate-fade-in">
+                    <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                      <h4 className="font-extrabold text-slate-100 text-sm flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-emerald-400" />
+                        Gemini AI Structured Extraction Success
+                      </h4>
+                      <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold bg-emerald-950 border border-emerald-900 px-2 py-0.5 rounded">
+                        Confidence High
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                      <div className="bg-slate-950 p-3 rounded border border-slate-800">
+                        <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Patient Name</span>
+                        <span className="font-extrabold text-slate-200 text-sm mt-1 block">{parsedResult.patientName}</span>
+                      </div>
+                      <div className="bg-slate-950 p-3 rounded border border-slate-800">
+                        <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Extracted LGA</span>
+                        <span className="font-extrabold text-emerald-400 text-sm mt-1 block">{parsedResult.lga} LGA</span>
+                      </div>
+                      <div className="bg-slate-950 p-3 rounded border border-slate-800">
+                        <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Contact Number</span>
+                        <span className="font-mono text-slate-300 mt-1 block">{parsedResult.phoneNumber}</span>
+                      </div>
+                      <div className="bg-slate-950 p-3 rounded border border-slate-800">
+                        <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Extracted Severity</span>
+                        <span className="font-extrabold text-red-400 text-sm mt-1 block">{parsedResult.severity}</span>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-950 p-3 rounded border border-slate-800 text-xs">
+                      <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Symptoms Analyzed</span>
+                      <p className="text-slate-300 mt-1 leading-relaxed">{parsedResult.symptoms}</p>
+                    </div>
+
+                    <div className="bg-slate-950 p-3 rounded border border-slate-800 text-xs">
+                      <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Location Detail</span>
+                      <p className="text-slate-300 mt-1 leading-relaxed">{parsedResult.locationDetail}</p>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={saveParsedEmergency}
+                        className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold uppercase rounded shadow transition-all text-xs"
+                      >
+                        Accept & Insert to Live Dispatch
+                      </button>
+                      <button
+                        onClick={() => setParsedResult(null)}
+                        className="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-400 font-bold rounded transition-colors text-xs"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-white border border-slate-200 rounded-xl p-8 shadow-xs text-center flex flex-col items-center justify-center min-h-[300px]">
+                    <Sparkles className="w-12 h-12 text-slate-300 animate-pulse mb-3" />
+                    <h4 className="font-bold text-slate-900 text-lg">No parsed alert currently loaded</h4>
+                    <p className="text-slate-400 text-xs max-w-sm mt-2 leading-relaxed">
+                      Select one of the sample SMS distress templates on the left, or compose your own rural text. Then click "Process" to see the server's Gemini AI parsing model at work.
+                    </p>
+                  </div>
+                )}
+
+                {/* SMS Logging Archive */}
+                <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
+                  <h3 className="font-extrabold text-blue-950 text-sm mb-4">Simulated SMS Roster Log</h3>
+                  <div className="space-y-2.5 max-h-[250px] overflow-y-auto">
+                    {smsLogs.map((log) => (
+                      <div key={log.id} className="text-xs bg-slate-50 p-3.5 rounded border border-slate-200 flex justify-between items-start gap-4">
+                        <div className="space-y-1">
+                          <p className="font-mono text-slate-500 text-[10px]">From: {log.sender} • {new Date(log.timestamp).toLocaleTimeString()}</p>
+                          <p className="text-slate-700 font-medium leading-relaxed">{log.message}</p>
+                        </div>
+                        <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[9px] font-bold rounded whitespace-nowrap uppercase">
+                          Parsed Successfully
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: CLINICS & BLOOD STOCK DIRECTORY */}
+        {activeTab === 'clinics' && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in" id="facilities-section">
+            <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Critical Resource Allocation</span>
+                <h1 className="text-3xl font-black text-blue-950">Clinics, PHCs & Blood Banks</h1>
+                <p className="text-slate-500 text-xs mt-1">Zamfara-wide facility directory. Monitor bed availability, doctor rosters, and update blood stockpiles instantly.</p>
+              </div>
+              <button 
+                onClick={loadData}
+                className="flex items-center gap-1 bg-white border border-slate-200 px-3 py-1.5 rounded text-slate-600 text-xs font-bold uppercase transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Reload Stock
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              
+              {/* Facilities Directory List */}
+              <div className="lg:col-span-2 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {facilities.map((fac) => (
+                    <div 
+                      key={fac.id} 
+                      className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between hover:border-blue-300 transition-colors"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-start">
+                          <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                            fac.type === 'Referral Hub' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'
+                          }`}>
+                            {fac.type}
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-400 font-bold">{fac.lga} LGA</span>
+                        </div>
+                        <h4 className="font-extrabold text-slate-900 text-sm leading-tight">{fac.name}</h4>
+                        
+                        <div className="grid grid-cols-2 gap-2 text-[10px] text-slate-500 border-t border-slate-50 pt-2">
+                          <div>
+                            <span className="font-semibold text-slate-800 block">Beds Available</span>
+                            <span className="font-bold text-blue-900">{fac.bedsAvailable} / {fac.bedsTotal}</span>
+                          </div>
+                          <div>
+                            <span className="font-semibold text-slate-800 block">Midwives On Duty</span>
+                            <span className="font-bold text-emerald-700">{fac.midwivesOnDuty} active</span>
+                          </div>
+                          <div>
+                            <span className="font-semibold text-slate-800 block">Doctors On Duty</span>
+                            <span>{fac.doctorsOnDuty}</span>
+                          </div>
+                          <div>
+                            <span className="font-semibold text-slate-800 block">Contact</span>
+                            <span className="truncate block" title={fac.contactNumber}>{fac.contactNumber}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Blood Stock mini indicator */}
+                      <div className="mt-4 border-t border-slate-100 pt-3">
+                        <span className="text-[9px] uppercase font-mono font-bold text-slate-400 block mb-2">Blood stockpiles (Units)</span>
+                        <div className="flex gap-1.5 flex-wrap">
+                          {Object.entries(fac.bloodStock).map(([type, qty]) => (
+                            <span key={type} className={`px-1.5 py-1 rounded text-[10px] font-bold flex items-center gap-1 ${
+                              qty === 0 ? 'bg-red-50 text-red-500 border border-red-100' : 'bg-slate-50 text-slate-800 border border-slate-200'
+                            }`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${qty === 0 ? 'bg-red-500' : 'bg-red-600'}`} />
+                              {type}: {qty}
+                            </span>
+                          ))}
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            setSelectedFacilityForBlood(fac);
+                            setBloodUpdate(fac.bloodStock);
+                          }}
+                          className="w-full text-center mt-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[10px] uppercase rounded transition-colors"
+                        >
+                          Update Inventory / Simulate Donation
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Inventory Stock Update Panel */}
+              <div>
+                {selectedFacilityForBlood ? (
+                  <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-md space-y-4 animate-fade-in">
+                    <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                      <div>
+                        <h3 className="font-extrabold text-blue-950 text-sm">Update Inventory</h3>
+                        <p className="text-slate-500 text-[11px]">{selectedFacilityForBlood.name}</p>
+                      </div>
+                      <button 
+                        onClick={() => setSelectedFacilityForBlood(null)}
+                        className="text-slate-400 hover:text-slate-600 font-bold text-xs"
+                      >
+                        [Cancel]
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleUpdateBlood} className="space-y-4 text-xs">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-slate-700 font-bold mb-1">Beds Available</label>
+                          <input 
+                            type="number"
+                            defaultValue={selectedFacilityForBlood.bedsAvailable}
+                            onChange={(e) => {
+                              selectedFacilityForBlood.bedsAvailable = Number(e.target.value);
+                            }}
+                            className="w-full bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 text-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-slate-700 font-bold mb-1">Midwives on Duty</label>
+                          <input 
+                            type="number"
+                            defaultValue={selectedFacilityForBlood.midwivesOnDuty}
+                            onChange={(e) => {
+                              selectedFacilityForBlood.midwivesOnDuty = Number(e.target.value);
+                            }}
+                            className="w-full bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 text-slate-900"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="border-t border-slate-100 pt-3">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block mb-2">Configure Blood Units Stockpile</span>
+                        <div className="grid grid-cols-3 gap-2">
+                          {["O+", "O-", "A+", "B+", "AB+"].map((type) => (
+                            <div key={type}>
+                              <label className="block text-slate-700 font-bold mb-1">{type}</label>
+                              <input 
+                                type="number"
+                                value={bloodUpdate[type] || 0}
+                                onChange={(e) => setBloodUpdate({ ...bloodUpdate, [type]: Number(e.target.value) })}
+                                className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-slate-900 text-xs font-bold text-center"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase rounded shadow transition-all"
+                      >
+                        Save Inventory Status
+                      </button>
+                    </form>
+                  </div>
+                ) : (
+                  <div className="bg-gradient-to-br from-blue-900 to-blue-950 text-white p-6 rounded-xl space-y-4">
+                    <h3 className="font-bold text-emerald-400 text-sm flex items-center gap-1.5">
+                      <Droplet className="w-5 h-5 text-red-500 animate-pulse" />
+                      State Blood stockpile Tracking
+                    </h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Postpartum hemorrhage (excessive bleeding after birth) is the absolute leading contributor to maternal death in Zamfara State. 
+                      Immediate access to matching O-negative or O-positive blood saves lives. 
+                      Click <strong>"Update Inventory"</strong> on any clinic card to simulate a localized blood donation drive or update bed availability in real-time.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* TAB 6: REPORTS & ANALYTICS CHARTS */}
+        {activeTab === 'reports' && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in" id="reports-section">
+            <div className="mb-6">
+              <span className="text-xs font-bold text-blue-600 uppercase tracking-wider block">Consolidated Analytics</span>
+              <h1 className="text-3xl font-black text-blue-950">Maternal Reports & Network Performance</h1>
+              <p className="text-slate-500 text-xs mt-1">Live visualization of distress cases, risk profiles, and response effectiveness across Zamfara State.</p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              
+              {/* Chart 1: Distress Cases by Severity */}
+              <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-xs">
+                <h4 className="font-bold text-slate-900 text-sm mb-4 flex items-center gap-1.5">
+                  <TrendingUp className="w-4 h-4 text-emerald-600" />
+                  Active Emergency Cases by Severity
+                </h4>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={severityData}>
+                      <XAxis dataKey="name" stroke="#475569" fontSize={11} />
+                      <YAxis stroke="#475569" fontSize={11} />
+                      <Tooltip />
+                      <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]}>
+                        {severityData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className="text-[10px] text-slate-400 text-center mt-3">Distribution of incoming triage alerts logged</p>
+              </div>
+
+              {/* Chart 2: Prenatal mothers Risk Analysis */}
+              <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-xs">
+                <h4 className="font-bold text-slate-900 text-sm mb-4 flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-emerald-600" />
+                  Maternal Registry Risk Profile Distribution
+                </h4>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={maternalRiskData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                        paddingAngle={5}
+                        dataKey="value"
+                      >
+                        {maternalRiskData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="flex justify-center gap-4 text-[10px] font-bold">
+                  <span className="text-red-600">● High Risk</span>
+                  <span className="text-orange-600">● Medium Risk</span>
+                  <span className="text-emerald-600">● Low Risk</span>
+                </div>
+              </div>
+
+              {/* Chart 3: Emergencies by LGA */}
+              <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-xs lg:col-span-2">
+                <h4 className="font-bold text-slate-900 text-sm mb-4">
+                  Distress Cases Logged Across Zamfara LGAs
+                </h4>
+                <div className="h-72">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={emergenciesByLgaData()}>
+                      <XAxis dataKey="name" stroke="#475569" fontSize={10} angle={-15} textAnchor="end" />
+                      <YAxis stroke="#475569" fontSize={11} />
+                      <Tooltip />
+                      <Bar dataKey="value" fill="#0f172a" radius={[2, 2, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className="text-[10px] text-slate-400 text-center mt-2">Correlating maternal distress against geographical LGA clusters</p>
+              </div>
+
+            </div>
+          </div>
+        )}
+
+      </main>
+
+      {/* 3. TRUST-STYLISH GEOMETRIC FOOTER BAR */}
+      <footer className="bg-white border-t border-slate-200 mt-auto py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+          
+          {/* Logo & Narrative */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 bg-emerald-600 rounded flex items-center justify-center text-white font-bold">
+                <Heart className="w-4 h-4" />
+              </div>
+              <span className="text-lg font-extrabold text-blue-950 tracking-tight">Z-MERN</span>
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Improving maternal and newborn emergency coordination across Zamfara State, Nigeria. 
+              Supporting the UN Sustainable Development Goals (SDG 1 & SDG 3).
+            </p>
+          </div>
+
+          {/* Quick Nav Links */}
+          <div className="space-y-3 text-xs">
+            <h4 className="font-extrabold text-slate-900 uppercase tracking-wider text-[11px]">Quick Access</h4>
+            <ul className="space-y-2">
+              {['Home', 'Emergency Dispatch', 'Prenatal Registry', 'AI SMS Gateway', 'Clinics & Blood Stocks'].map((link) => (
+                <li key={link}>
+                  <a 
+                    href="#" 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      const tabMap: Record<string, any> = {
+                        'Home': 'home',
+                        'Emergency Dispatch': 'dispatch',
+                        'Prenatal Registry': 'registry',
+                        'AI SMS Gateway': 'sms',
+                        'Clinics & Blood Stocks': 'clinics'
+                      };
+                      setActiveTab(tabMap[link]);
+                    }}
+                    className="text-slate-600 hover:text-emerald-600 transition-colors"
+                  >
+                    {link}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Support Hotlines */}
+          <div className="space-y-3 text-xs">
+            <h4 className="font-extrabold text-slate-900 uppercase tracking-wider text-[11px]">Emergency Hotline</h4>
+            <div className="space-y-1">
+              <p className="font-black text-red-600 text-sm">Call 112 (Toll Free)</p>
+              <p className="text-slate-500">Available 24 hours/day across Zamfara state regions.</p>
+            </div>
+            <div className="border-t border-slate-100 pt-2 text-[11px] text-slate-400">
+              Coordinated with the Primary Health Care Board & State Ministry of Health.
+            </div>
+          </div>
+
+          {/* Legal / Partnership */}
+          <div className="space-y-3 text-xs">
+            <h4 className="font-extrabold text-slate-900 uppercase tracking-wider text-[11px]">Transparency & Help</h4>
+            <ul className="space-y-2 text-slate-600">
+              <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-emerald-600">Privacy Policy</a></li>
+              <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-emerald-600">Terms & Conditions</a></li>
+              <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-emerald-600">Help Centre Portal</a></li>
+            </ul>
+          </div>
+
+        </div>
+
+        {/* Copyright notice */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 border-t border-slate-100 pt-6 flex flex-col md:flex-row justify-between items-center text-xs text-slate-400 gap-4">
+          <p>© 2026 Z-MERN (Zamfara Maternal & Newborn Emergency Response Network). All rights reserved.</p>
+          <div className="flex gap-4">
+            <span className="font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Twitter / X</span>
+            <span className="font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Facebook</span>
+            <span className="font-bold text-slate-500 hover:text-slate-800 cursor-pointer">YouTube</span>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  );
+}

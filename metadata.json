@@ -1,0 +1,6 @@
+{
+  "name": "Z-MERN: Zamfara Maternal & Newborn Emergency Response Network",
+  "description": "Z-MERN is a state-of-the-art maternal and newborn emergency response network in Zamfara State, Nigeria, improving access to life-saving healthcare and supporting UN Sustainable Development Goals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
