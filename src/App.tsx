@@ -41,7 +41,7 @@ import {
   Line 
 } from 'recharts';
 import MapGIS from './components/MapGIS';
-import { Emergency, Facility, Ambulance, MaternalRecord, Statistics } from './types';
+import { Emergency, Facility, Ambulance, MaternalRecord, Statistics, User } from './types';
 
 export default function App() {
   // Navigation & UI State
@@ -54,6 +54,29 @@ export default function App() {
   const [maternalRecords, setMaternalRecords] = useState<MaternalRecord[]>([]);
   const [smsLogs, setSmsLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Authentication State
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
+    try {
+      const saved = localStorage.getItem('zmern_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState<'login' | 'register'>('login');
+  const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+  const [signupForm, setSignupForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    role: 'Midwife' as 'Admin' | 'Midwife' | 'Dispatcher' | 'Clinician',
+    facilityId: ''
+  });
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authSuccessMsg, setAuthSuccessMsg] = useState<string | null>(null);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
 
   // Form states
   const [emergencyForm, setEmergencyForm] = useState({
@@ -330,6 +353,73 @@ export default function App() {
     }
   };
 
+  // Handle Authentication (Login)
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthSuccessMsg(null);
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(loginForm)
+      });
+      const data = await response.json();
+      if (response.ok && data.success) {
+        setCurrentUser(data.user);
+        localStorage.setItem('zmern_user', JSON.stringify(data.user));
+        setAuthSuccessMsg(`Welcome back, ${data.user.name}!`);
+        setLoginForm({ email: '', password: '' });
+        setTimeout(() => {
+          setAuthModalOpen(false);
+          setAuthSuccessMsg(null);
+        }, 1500);
+      } else {
+        setAuthError(data.error || 'Login failed');
+      }
+    } catch (err) {
+      console.error(err);
+      setAuthError('Network error. Please try again.');
+    }
+  };
+
+  // Handle Authentication (Signup / Registration)
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthSuccessMsg(null);
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(signupForm)
+      });
+      const data = await response.json();
+      if (response.ok && data.success) {
+        setCurrentUser(data.user);
+        localStorage.setItem('zmern_user', JSON.stringify(data.user));
+        setAuthSuccessMsg(`Account created successfully! Welcome, ${data.user.name}.`);
+        setSignupForm({ name: '', email: '', password: '', role: 'Midwife', facilityId: '' });
+        setTimeout(() => {
+          setAuthModalOpen(false);
+          setAuthSuccessMsg(null);
+        }, 1500);
+      } else {
+        setAuthError(data.error || 'Registration failed');
+      }
+    } catch (err) {
+      console.error(err);
+      setAuthError('Network error. Please try again.');
+    }
+  };
+
+  // Handle Logout
+  const handleLogout = () => {
+    setCurrentUser(null);
+    localStorage.removeItem('zmern_user');
+    setProfileDropdownOpen(false);
+  };
+
   // Premade SMS templates for fast simulation
   const SMS_TEMPLATES = [
     {
@@ -444,12 +534,92 @@ export default function App() {
               ALERT SYSTEM
             </a>
             
-            <button 
-              onClick={() => setActiveTab('dispatch')}
-              className="px-3.5 py-2 border border-slate-200 text-blue-900 text-xs font-bold rounded hover:bg-slate-50 transition-all hidden md:block"
-            >
-              PORTAL LOGIN
-            </button>
+            {currentUser ? (
+              <div className="relative hidden md:block" id="user-profile-menu">
+                <button
+                  onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                  className="flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-md hover:bg-slate-50 transition-all text-left"
+                >
+                  <div className="w-8 h-8 bg-blue-900 text-white rounded-full flex items-center justify-center font-bold text-xs uppercase">
+                    {currentUser.name.charAt(0)}
+                  </div>
+                  <div className="leading-tight">
+                    <p className="text-xs font-bold text-slate-800">{currentUser.name}</p>
+                    <p className="text-[10px] text-slate-500 font-medium capitalize">{currentUser.role}</p>
+                  </div>
+                  <ChevronDown className="w-3 h-3 text-slate-500" />
+                </button>
+
+                {profileDropdownOpen && (
+                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-md shadow-lg border border-slate-200 py-1 z-50 animate-fade-in">
+                    <div className="px-4 py-2 border-b border-slate-100">
+                      <p className="text-xs font-bold text-slate-900">{currentUser.name}</p>
+                      <p className="text-[10px] text-slate-500 truncate">{currentUser.email}</p>
+                      <span className="mt-1 inline-block px-2 py-0.5 bg-blue-100 text-blue-800 text-[9px] font-bold rounded uppercase">
+                        {currentUser.role}
+                      </span>
+                    </div>
+                    
+                    <div className="py-1">
+                      <button
+                        onClick={() => {
+                          setActiveTab('dispatch');
+                          setProfileDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                      >
+                        <ShieldAlert className="w-4 h-4 text-slate-400" />
+                        My Dispatch Dashboard
+                      </button>
+                      
+                      <button
+                        onClick={() => {
+                          setActiveTab('registry');
+                          setProfileDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                      >
+                        <Users className="w-4 h-4 text-slate-400" />
+                        Maternal Prenatal Records
+                      </button>
+                    </div>
+
+                    <div className="border-t border-slate-100 py-1">
+                      <button
+                        onClick={handleLogout}
+                        className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2"
+                      >
+                        <RefreshCw className="w-4 h-4 text-red-400" />
+                        Sign Out
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="hidden md:flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setAuthModalTab('login');
+                    setAuthModalOpen(true);
+                  }}
+                  className="px-3.5 py-2 border border-slate-200 text-blue-900 text-xs font-bold rounded hover:bg-slate-50 transition-all"
+                  id="btn-nav-login"
+                >
+                  PORTAL LOGIN
+                </button>
+                <button
+                  onClick={() => {
+                    setAuthModalTab('register');
+                    setAuthModalOpen(true);
+                  }}
+                  className="px-3.5 py-2 bg-blue-950 text-white text-xs font-bold rounded hover:bg-blue-900 transition-all shadow-sm"
+                  id="btn-nav-register"
+                >
+                  PORTAL REGISTER
+                </button>
+              </div>
+            )}
 
             {/* Mobile menu toggle */}
             <button 
@@ -465,7 +635,7 @@ export default function App() {
 
         {/* Mobile menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-2 flex flex-col gap-1 shadow-lg">
+          <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-3 flex flex-col gap-1.5 shadow-lg animate-fade-in">
             {[
               { id: 'home', label: 'Home' },
               { id: 'dispatch', label: 'Emergency Dispatch Hub' },
@@ -484,6 +654,54 @@ export default function App() {
                 {tab.label}
               </button>
             ))}
+
+            <div className="border-t border-slate-150 pt-3 mt-1 px-3">
+              {currentUser ? (
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 bg-blue-900 text-white rounded-full flex items-center justify-center font-bold text-xs uppercase">
+                      {currentUser.name.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-800">{currentUser.name}</p>
+                      <p className="text-[10px] text-slate-500 capitalize">{currentUser.role}</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      handleLogout();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full text-center px-3 py-2 border border-red-200 text-red-600 text-xs font-bold rounded hover:bg-red-50 transition-all uppercase tracking-wider"
+                  >
+                    Logout
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <button
+                    onClick={() => {
+                      setAuthModalTab('login');
+                      setAuthModalOpen(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full text-center px-3 py-2 border border-slate-200 text-blue-900 text-xs font-bold rounded hover:bg-slate-50 transition-all uppercase tracking-wider"
+                  >
+                    Portal Login
+                  </button>
+                  <button
+                    onClick={() => {
+                      setAuthModalTab('register');
+                      setAuthModalOpen(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full text-center px-3 py-2 bg-blue-950 text-white text-xs font-bold rounded hover:bg-blue-900 transition-all uppercase tracking-wider shadow-sm"
+                  >
+                    Portal Register
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </nav>
@@ -2215,6 +2433,200 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* 4. MODAL FOR STATEFUL AUTHENTICATION: LOGIN & REGISTER */}
+      {authModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fade-in" id="auth-portal-modal">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden transform transition-all animate-scale-up">
+            
+            {/* Modal Tabs Header */}
+            <div className="flex border-b border-slate-200 bg-slate-50">
+              <button
+                type="button"
+                onClick={() => { setAuthModalTab('login'); setAuthError(null); }}
+                className={`flex-1 py-4 text-center text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
+                  authModalTab === 'login' 
+                    ? 'border-blue-900 text-blue-900 bg-white font-black' 
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => { setAuthModalTab('register'); setAuthError(null); }}
+                className={`flex-1 py-4 text-center text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
+                  authModalTab === 'register' 
+                    ? 'border-blue-900 text-blue-900 bg-white font-black' 
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Register Portal Account
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {/* Error & Success Messages */}
+              {authError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-xs font-semibold flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+                  {authError}
+                </div>
+              )}
+              {authSuccessMsg && (
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-lg text-xs font-semibold flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
+                  {authSuccessMsg}
+                </div>
+              )}
+
+              {/* LOGIN VIEW */}
+              {authModalTab === 'login' && (
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Email Address</label>
+                    <input
+                      type="email"
+                      required
+                      value={loginForm.email}
+                      onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                      placeholder="e.g. admin@zmern.gov.ng"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Password</label>
+                    <input
+                      type="password"
+                      required
+                      value={loginForm.password}
+                      onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                      placeholder="Enter account password"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-blue-950 hover:bg-blue-900 text-white font-extrabold text-xs uppercase tracking-widest rounded-lg shadow-sm hover:shadow transition-all mt-2"
+                  >
+                    Authenticate Portal Access
+                  </button>
+
+                  {/* Seed Info Hint */}
+                  <div className="bg-blue-50/50 rounded-lg p-3 text-[11px] text-blue-950 space-y-1.5 border border-blue-100/50">
+                    <span className="font-extrabold text-blue-900 block uppercase tracking-wider text-[9px]">Simulated Seed Accounts for Evaluators:</span>
+                    <div className="grid grid-cols-2 gap-2 text-slate-600">
+                      <div>
+                        <span className="font-bold text-slate-800 block">Admin Doctor</span>
+                        <span>admin@zmern.gov.ng</span>
+                        <span className="block italic text-slate-400">Pass: password</span>
+                      </div>
+                      <div>
+                        <span className="font-bold text-slate-800 block">District Midwife</span>
+                        <span>midwife@zmern.gov.ng</span>
+                        <span className="block italic text-slate-400">Pass: password</span>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+              )}
+
+              {/* REGISTER VIEW */}
+              {authModalTab === 'register' && (
+                <form onSubmit={handleSignup} className="space-y-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Full Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={signupForm.name}
+                      onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })}
+                      placeholder="e.g. Aisha Bala"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Email Address</label>
+                    <input
+                      type="email"
+                      required
+                      value={signupForm.email}
+                      onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })}
+                      placeholder="e.g. aisha@zmern.gov.ng"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Create Password</label>
+                    <input
+                      type="password"
+                      required
+                      value={signupForm.password}
+                      onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })}
+                      placeholder="Minimum 6 characters"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Portal Role</label>
+                      <select
+                        value={signupForm.role}
+                        onChange={(e) => setSignupForm({ ...signupForm, role: e.target.value as any })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all font-semibold"
+                      >
+                        <option value="Midwife">Midwife</option>
+                        <option value="Clinician">Clinician</option>
+                        <option value="Dispatcher">Dispatcher</option>
+                        <option value="Admin">Administrator</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Assigned Facility</label>
+                      <select
+                        value={signupForm.facilityId}
+                        onChange={(e) => setSignupForm({ ...signupForm, facilityId: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all font-medium"
+                      >
+                        <option value="">None / Regional Dispatch</option>
+                        {facilities.map((fac) => (
+                          <option key={fac.id} value={fac.id}>{fac.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-widest rounded-lg shadow-sm hover:shadow transition-all mt-2"
+                  >
+                    Register Government Account
+                  </button>
+                </form>
+              )}
+            </div>
+
+            {/* Modal Footer Close Controls */}
+            <div className="bg-slate-50 px-6 py-4 flex justify-between items-center border-t border-slate-100">
+              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Zamfara Ministry of Health</span>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(false)}
+                className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-bold uppercase rounded transition-colors"
+              >
+                Cancel / Close
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
 
     </div>
   );

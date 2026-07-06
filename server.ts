@@ -367,6 +367,26 @@ let smsLogs: any[] = [
 // Mock database for contact form submissions
 let contactSubmissions: any[] = [];
 
+// Seed Users for Portal Authentication
+let users: any[] = [
+  {
+    id: "user-1",
+    email: "admin@zmern.gov.ng",
+    name: "Dr. Aliyu Bello",
+    role: "Admin",
+    password: "password",
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: "user-2",
+    email: "midwife@zmern.gov.ng",
+    name: "Amina Yusuf",
+    role: "Midwife",
+    password: "password",
+    createdAt: new Date().toISOString()
+  }
+];
+
 // ==========================================
 // API REST ENDPOINTS
 // ==========================================
@@ -743,6 +763,52 @@ app.post("/api/contact", (req, res) => {
 // 7. SMS INBOX SIMULATION LIST
 app.get("/api/sms-logs", (req, res) => {
   res.json(smsLogs);
+});
+
+// 8. USER AUTHENTICATION ENDPOINTS (Portal Login and Registration)
+app.post("/api/auth/register", (req, res) => {
+  const { email, password, name, role, facilityId } = req.body;
+
+  if (!email || !password || !name || !role) {
+    return res.status(400).json({ error: "All fields are required (email, password, name, role)" });
+  }
+
+  const existingUser = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  if (existingUser) {
+    return res.status(400).json({ error: "Email already registered" });
+  }
+
+  const newUser = {
+    id: `user-${Date.now()}`,
+    email: email.toLowerCase(),
+    password, // Store as cleartext password for our fully-simulated system
+    name,
+    role,
+    facilityId: facilityId || null,
+    createdAt: new Date().toISOString()
+  };
+
+  users.push(newUser);
+  
+  // Return user details safely
+  const { password: _, ...userWithoutPassword } = newUser;
+  res.status(201).json({ success: true, user: userWithoutPassword });
+});
+
+app.post("/api/auth/login", (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required" });
+  }
+
+  const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  if (!user || user.password !== password) {
+    return res.status(401).json({ error: "Invalid email or password" });
+  }
+
+  const { password: _, ...userWithoutPassword } = user;
+  res.json({ success: true, user: userWithoutPassword });
 });
 
 

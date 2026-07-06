@@ -68,3 +68,12 @@ export interface Statistics {
   emergencyCasesRespondedTo: number;
   referralHospitals: number;
 }
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: 'Admin' | 'Midwife' | 'Dispatcher' | 'Clinician';
+  facilityId?: string | null;
+  createdAt: string;
+}
