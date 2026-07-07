@@ -127,17 +127,33 @@ export default function App() {
   const [filterSeverity, setFilterSeverity] = useState<string>('all');
   const [activeFAQ, setActiveFAQ] = useState<number | null>(null);
 
+  // Helper for resilient fetching with simple retry backoff
+  const fetchWithRetry = async (url: string, retries = 3, delay = 1000): Promise<any> => {
+    for (let i = 0; i < retries; i++) {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return await response.json();
+      } catch (err) {
+        if (i === retries - 1) throw err;
+        await new Promise(res => setTimeout(res, delay));
+      }
+    }
+  };
+
   // Fetch all initial data
   const loadData = async () => {
     try {
       setLoading(true);
       const [resStats, resEmergencies, resFacilities, resAmbulances, resRegistrations, resSms] = await Promise.all([
-        fetch('/api/stats').then(r => r.json()),
-        fetch('/api/emergencies').then(r => r.json()),
-        fetch('/api/facilities').then(r => r.json()),
-        fetch('/api/ambulances').then(r => r.json()),
-        fetch('/api/registrations').then(r => r.json()),
-        fetch('/api/sms-logs').then(r => r.json())
+        fetchWithRetry('/api/stats'),
+        fetchWithRetry('/api/emergencies'),
+        fetchWithRetry('/api/facilities'),
+        fetchWithRetry('/api/ambulances'),
+        fetchWithRetry('/api/registrations'),
+        fetchWithRetry('/api/sms-logs')
       ]);
 
       setStats(resStats);
@@ -157,8 +173,21 @@ export default function App() {
     loadData();
     // Refresh coordinates and case status periodically for a "live feel"
     const interval = setInterval(() => {
-      fetch('/api/ambulances').then(r => r.json()).then(data => setAmbulances(data));
-      fetch('/api/emergencies').then(r => r.json()).then(data => setEmergencies(data));
+      fetch('/api/ambulances')
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+          return r.json();
+        })
+        .then(data => setAmbulances(data))
+        .catch(err => console.warn("Failed to poll ambulances:", err));
+
+      fetch('/api/emergencies')
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+          return r.json();
+        })
+        .then(data => setEmergencies(data))
+        .catch(err => console.warn("Failed to poll emergencies:", err));
     }, 8000);
     return () => clearInterval(interval);
   }, []);
