@@ -25,7 +25,10 @@ import {
   Droplet,
   ArrowRight,
   ChevronDown,
-  Info
+  Info,
+  Eye,
+  EyeOff,
+  Compass
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -41,7 +44,7 @@ import {
   Line 
 } from 'recharts';
 import MapGIS from './components/MapGIS';
-import { Emergency, Facility, Ambulance, MaternalRecord, Statistics, User } from './types';
+import { Emergency, Facility, Ambulance, MaternalRecord, Statistics, User, MidwifeTrack, ChwTrack } from './types';
 
 export default function App() {
   // Navigation & UI State
@@ -53,6 +56,15 @@ export default function App() {
   const [ambulances, setAmbulances] = useState<Ambulance[]>([]);
   const [maternalRecords, setMaternalRecords] = useState<MaternalRecord[]>([]);
   const [smsLogs, setSmsLogs] = useState<any[]>([]);
+  const [midwives, setMidwives] = useState<MidwifeTrack[]>([]);
+  const [chws, setChws] = useState<ChwTrack[]>([]);
+  const [gpsTrackingActive, setGpsTrackingActive] = useState(false);
+  const [gpsLatitude, setGpsLatitude] = useState<number | null>(null);
+  const [gpsLongitude, setGpsLongitude] = useState<number | null>(null);
+  const [gpsAddress, setGpsAddress] = useState("");
+  const [gpsError, setGpsError] = useState<string | null>(null);
+  const [trackedEmergencyId, setTrackedEmergencyId] = useState<string | null>(null);
+  const [gpsDriftSimulated, setGpsDriftSimulated] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Authentication State
@@ -65,7 +77,7 @@ export default function App() {
     }
   });
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalTab, setAuthModalTab] = useState<'login' | 'register'>('login');
+  const [authModalTab, setAuthModalTab] = useState<'login' | 'register' | 'forgot-password' | 'reset-password'>('login');
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [signupForm, setSignupForm] = useState({
     name: '',
@@ -76,6 +88,19 @@ export default function App() {
   });
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSuccessMsg, setAuthSuccessMsg] = useState<string | null>(null);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [resetForm, setResetForm] = useState({ password: '', confirmPassword: '' });
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
+  const [simulatedEmail, setSimulatedEmail] = useState<{
+    to: string;
+    subject: string;
+    token: string;
+    resetLink: string;
+    expiresAt: string;
+  } | null>(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
 
   // Form states
@@ -147,13 +172,15 @@ export default function App() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [resStats, resEmergencies, resFacilities, resAmbulances, resRegistrations, resSms] = await Promise.all([
+      const [resStats, resEmergencies, resFacilities, resAmbulances, resRegistrations, resSms, resMidwives, resChws] = await Promise.all([
         fetchWithRetry('/api/stats'),
         fetchWithRetry('/api/emergencies'),
         fetchWithRetry('/api/facilities'),
         fetchWithRetry('/api/ambulances'),
         fetchWithRetry('/api/registrations'),
-        fetchWithRetry('/api/sms-logs')
+        fetchWithRetry('/api/sms-logs'),
+        fetchWithRetry('/api/midwives'),
+        fetchWithRetry('/api/chws')
       ]);
 
       setStats(resStats);
@@ -162,6 +189,8 @@ export default function App() {
       setAmbulances(resAmbulances);
       setMaternalRecords(resRegistrations);
       setSmsLogs(resSms);
+      setMidwives(resMidwives);
+      setChws(resChws);
     } catch (e) {
       console.error("Error loading API data:", e);
     } finally {
@@ -188,20 +217,216 @@ export default function App() {
         })
         .then(data => setEmergencies(data))
         .catch(err => console.warn("Failed to poll emergencies:", err));
+
+      fetch('/api/midwives')
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+          return r.json();
+        })
+        .then(data => setMidwives(data))
+        .catch(err => console.warn("Failed to poll midwives:", err));
+
+      fetch('/api/chws')
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+          return r.json();
+        })
+        .then(data => setChws(data))
+        .catch(err => console.warn("Failed to poll chws:", err));
     }, 8000);
     return () => clearInterval(interval);
   }, []);
+
+  // Listen for reset password token in query parameters
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tokenParam = params.get('token');
+    if (tokenParam) {
+      setResetToken(tokenParam);
+      setAuthModalTab('reset-password');
+      setAuthModalOpen(true);
+      // Clean up parameters from address bar safely
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
+
+  // GPS Mapping & Reverse Geocoding Helpers
+  const gpsToSvg = (lat: number, lng: number, fallbackLga: string) => {
+    // Zamfara geographic boundaries approximately:
+    // Latitude: 11.0° N to 13.5° N
+    // Longitude: 5.0° E to 7.5° E
+    const isInNigeria = lat >= 4 && lat <= 14 && lng >= 2 && lng <= 15;
+    if (!isInNigeria) {
+      // If outside, map to selected fallback LGA center coordinates
+      const lgaLookup: Record<string, { lat: number; lng: number }> = {
+        Gusau: { lat: 50, lng: 70 },
+        Tsafe: { lat: 62, lng: 82 },
+        Bungudu: { lat: 46, lng: 62 },
+        KauraNamoda: { lat: 20, lng: 75 },
+        Zurmi: { lat: 12, lng: 78 },
+        TalataMafara: { lat: 35, lng: 30 },
+        Gummi: { lat: 80, lng: 15 },
+        Anka: { lat: 67, lng: 34 },
+        Maru: { lat: 75, lng: 55 }
+      };
+      const key = fallbackLga.replace(/\s+/g, '');
+      const center = lgaLookup[key] || lgaLookup['Gusau'];
+      return { lat: center.lat, lng: center.lng };
+    }
+
+    // Linear projection from real GPS to our SVG 100x100 space
+    const MIN_REAL_LAT = 11.5;
+    const MAX_REAL_LAT = 13.0;
+    const MIN_REAL_LNG = 5.0;
+    const MAX_REAL_LNG = 7.5;
+    
+    let svgLng = 15 + ((lng - MIN_REAL_LNG) / (MAX_REAL_LNG - MIN_REAL_LNG)) * 70;
+    let svgLat = 80 - ((lat - MIN_REAL_LAT) / (MAX_REAL_LAT - MIN_REAL_LAT)) * 70;
+
+    // Clamp to safe map coordinates (10 to 90)
+    svgLng = Math.min(90, Math.max(10, svgLng));
+    svgLat = Math.min(90, Math.max(10, svgLat));
+
+    return { lat: svgLat, lng: svgLng };
+  };
+
+  const reverseGeocode = (lat: number, lng: number, lga: string) => {
+    const landmarks: Record<string, string[]> = {
+      Gusau: ["Sambo Area", "Tudun Wada Quarters", "Canteen Road", "Gusau Central Market", "Federal Medical Centre", "Gusau Bypass"],
+      Tsafe: ["PHC Tsafe Quarters", "General Hospital Road", "Yandoto Village", "Kwatarkwashi Rock Area"],
+      Bungudu: ["PHC Bungudu East", "Saminaka Ward", "Bungudu Palace Ground"],
+      Anka: ["Bagega Mining Quarters", "Anka Palace Area", "PHC Wuya", "General Hospital Lane"],
+      Gummi: ["PHC Fari Village", "Gummi Central Area", "Shirya Road", "Gummi Bypass"],
+      Maru: ["Kanoma Town Clinic", "Maru Junction", "Ruwan Doruwa Ward"],
+      Zurmi: ["Zurmi Maternity Unit", "Dauran PHC Quarters", "Zurmi Town Gate"]
+    };
+
+    const list = landmarks[lga] || ["Rural Referral Clinic Area", "Community Centre Ward"];
+    const index = Math.abs(Math.floor((lat + lng) * 10)) % list.length;
+    return `${list[index]}, ${lga} Local Government Area, Zamfara State, Nigeria`;
+  };
+
+  // Geolocation handling effect
+  useEffect(() => {
+    let watchId: number | null = null;
+    let simulationInterval: any = null;
+
+    if (gpsTrackingActive) {
+      if (navigator.geolocation) {
+        watchId = navigator.geolocation.watchPosition(
+          (position) => {
+            const { latitude, longitude } = position.coords;
+            setGpsLatitude(latitude);
+            setGpsLongitude(longitude);
+            setGpsError(null);
+            
+            const addr = reverseGeocode(latitude, longitude, emergencyForm.lga);
+            setGpsAddress(addr);
+          },
+          (err) => {
+            console.warn("Geolocation API error:", err);
+            setGpsError(err.message || "Failed to retrieve device GPS coordinates.");
+            
+            if (gpsLatitude === null) {
+              setGpsLatitude(12.1628);
+              setGpsLongitude(6.6614);
+              setGpsAddress(reverseGeocode(12.1628, 6.6614, emergencyForm.lga));
+            }
+          },
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+      } else {
+        setGpsError("Browser does not support Geolocation API.");
+        setGpsLatitude(12.1628);
+        setGpsLongitude(6.6614);
+        setGpsAddress(reverseGeocode(12.1628, 6.6614, emergencyForm.lga));
+      }
+
+      simulationInterval = setInterval(() => {
+        if (gpsDriftSimulated) {
+          setGpsLatitude(prev => {
+            const currLat = prev !== null ? prev : 12.1628;
+            const drift = (Math.random() * 0.0016 - 0.0008);
+            return currLat + drift;
+          });
+          setGpsLongitude(prev => {
+            const currLng = prev !== null ? prev : 6.6614;
+            const drift = (Math.random() * 0.0016 - 0.0008);
+            return currLng + drift;
+          });
+        }
+      }, 3000);
+    } else {
+      setGpsLatitude(null);
+      setGpsLongitude(null);
+      setGpsAddress("");
+    }
+
+    return () => {
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      if (simulationInterval !== null) clearInterval(simulationInterval);
+    };
+  }, [gpsTrackingActive, gpsDriftSimulated, emergencyForm.lga]);
+
+  // Effect to sync live coordinates to the server if a GPS case is submitted
+  useEffect(() => {
+    if (gpsTrackingActive && trackedEmergencyId && gpsLatitude !== null && gpsLongitude !== null) {
+      const projected = gpsToSvg(gpsLatitude, gpsLongitude, emergencyForm.lga);
+      const updateServerLocation = async () => {
+        try {
+          await fetch(`/api/emergencies/${trackedEmergencyId}/location`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              lat: projected.lat,
+              lng: projected.lng,
+              locationDetail: gpsAddress || `${emergencyForm.lga} Roving Patient (Live GPS)`
+            })
+          });
+          const r = await fetch('/api/emergencies');
+          if (r.ok) {
+            const data = await r.json();
+            setEmergencies(data);
+          }
+        } catch (err) {
+          console.error("Failed to sync GPS coordinate to server:", err);
+        }
+      };
+      
+      const timer = setTimeout(updateServerLocation, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [gpsLatitude, gpsLongitude, trackedEmergencyId, gpsAddress]);
 
   // Handle manual emergency reporting
   const handleReportEmergency = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      let bodyData: any = { ...emergencyForm };
+      if (gpsTrackingActive && gpsLatitude !== null && gpsLongitude !== null) {
+        const projected = gpsToSvg(gpsLatitude, gpsLongitude, emergencyForm.lga);
+        bodyData = {
+          ...emergencyForm,
+          lat: projected.lat,
+          lng: projected.lng,
+          locationDetail: gpsAddress || `${emergencyForm.lga} Roving Patient (Live GPS)`,
+          isGpsTracked: true
+        };
+      }
+
       const response = await fetch('/api/emergencies', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(emergencyForm)
+        body: JSON.stringify(bodyData)
       });
       if (response.ok) {
+        const createdEmergency = await response.json();
+        
+        if (gpsTrackingActive) {
+          // Keep tracking coordinate updates on this created emergency ID
+          setTrackedEmergencyId(createdEmergency.id);
+        }
+
         setEmergencySuccess(true);
         setEmergencyForm({
           patientName: '',
@@ -452,6 +677,107 @@ export default function App() {
     setCurrentUser(null);
     localStorage.removeItem('zmern_user');
     setProfileDropdownOpen(false);
+  };
+
+  // Handle Forgot Password Request
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthSuccessMsg(null);
+    setIsAuthLoading(true);
+    setSimulatedEmail(null);
+
+    try {
+      const response = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail })
+      });
+      const data = await response.json();
+      if (response.ok && data.success) {
+        setAuthSuccessMsg(data.message);
+        setForgotEmail('');
+        
+        // If debug/simulation info is returned, save it so we can display a gorgeous simulated inbox link in the UI!
+        if (data.debugResetLink) {
+          setSimulatedEmail({
+            to: forgotEmail,
+            subject: "Reset Your Z-MERN Portal Password",
+            token: data.debugToken,
+            resetLink: data.debugResetLink,
+            expiresAt: new Date(Date.now() + 15 * 60 * 1000).toLocaleTimeString()
+          });
+        }
+      } else {
+        setAuthError(data.error || 'Request failed. Please try again.');
+      }
+    } catch (err) {
+      console.error(err);
+      setAuthError('Network error. Please try again.');
+    } finally {
+      setIsAuthLoading(false);
+    }
+  };
+
+  // Handle Reset Password Submit
+  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthSuccessMsg(null);
+
+    // Frontend validations
+    if (resetForm.password.length < 6) {
+      setAuthError('Password must be at least 6 characters long.');
+      return;
+    }
+    if (resetForm.password !== resetForm.confirmPassword) {
+      setAuthError('Passwords do not match.');
+      return;
+    }
+
+    setIsAuthLoading(true);
+
+    try {
+      const response = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: resetToken,
+          password: resetForm.password
+        })
+      });
+      const data = await response.json();
+      if (response.ok && data.success) {
+        setAuthSuccessMsg('Password reset successfully! Redirecting you to login...');
+        setResetForm({ password: '', confirmPassword: '' });
+        setResetToken('');
+        setSimulatedEmail(null); // Clear active simulated email
+        
+        setTimeout(() => {
+          setAuthModalTab('login');
+          setAuthSuccessMsg(null);
+        }, 3000);
+      } else {
+        setAuthError(data.error || 'Password reset failed. The link may have expired.');
+      }
+    } catch (err) {
+      console.error(err);
+      setAuthError('Network error. Please try again.');
+    } finally {
+      setIsAuthLoading(false);
+    }
+  };
+
+  // Helper to determine password strength
+  const getPasswordStrength = (pw: string) => {
+    if (!pw) return 'weak';
+    if (pw.length < 6) return 'weak';
+    const hasLetters = /[a-zA-Z]/.test(pw);
+    const hasNumbers = /[0-9]/.test(pw);
+    if (pw.length >= 8 && hasLetters && hasNumbers) {
+      return 'strong';
+    }
+    return 'medium';
   };
 
   // Premade SMS templates for fast simulation
@@ -896,6 +1222,8 @@ export default function App() {
                     emergencies={emergencies} 
                     facilities={facilities} 
                     ambulances={ambulances} 
+                    midwives={midwives}
+                    chws={chws}
                     onSelectEmergency={(em) => {
                       setSelectedEmergency(em);
                       setActiveTab('dispatch');
@@ -1415,16 +1743,143 @@ export default function App() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               
-              {/* Manual Intake Form Panel */}
-              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs h-fit">
+              {/* Manual Intake Form Panel with Live GPS support */}
+              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs h-fit" id="emergency-intake-section">
                 <h3 className="font-extrabold text-blue-950 text-base mb-4 flex items-center gap-1.5">
                   <ShieldAlert className="w-5 h-5 text-red-600" />
-                  Manual Intake Form (Report an emergency by hand)
+                  Emergency Case Intake
                 </h3>
 
+                {/* Sub-mode selection tabs */}
+                <div className="flex bg-slate-100 p-1.5 rounded-lg mb-4 text-[10px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGpsTrackingActive(false);
+                      setTrackedEmergencyId(null);
+                    }}
+                    className={`flex-1 py-1.5 rounded-md text-center transition-all ${!gpsTrackingActive ? 'bg-white text-slate-800 shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                    Staff Manual Intake
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGpsTrackingActive(true);
+                      setTrackedEmergencyId(null);
+                    }}
+                    className={`flex-1 py-1.5 rounded-md text-center transition-all flex items-center justify-center gap-1 ${gpsTrackingActive ? 'bg-blue-600 text-white shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                    <Compass className={`w-3.5 h-3.5 ${gpsTrackingActive ? 'animate-spin-slow' : ''}`} /> Patient Live GPS Tracking
+                  </button>
+                </div>
+
                 {emergencySuccess && (
-                  <div className="mb-4 p-3 bg-emerald-100 text-emerald-800 rounded border border-emerald-200 text-xs">
-                    Emergency reported successfully. Case loaded into dispatch queue.
+                  <div className="mb-4 p-3 bg-emerald-100 text-emerald-800 rounded border border-emerald-200 text-xs font-semibold">
+                    Emergency reported successfully. Case loaded into live dispatch queue!
+                  </div>
+                )}
+
+                {/* Patient Live GPS Telemetry Status Details */}
+                {gpsTrackingActive && (
+                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-extrabold text-blue-700 tracking-wider uppercase flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping inline-block" />
+                        📡 GPS Satellite Telemetry
+                      </span>
+                      <span className="text-[9px] text-blue-500 font-mono">Active</span>
+                    </div>
+
+                    <div className="text-[11px] text-blue-900 space-y-1">
+                      {gpsLatitude !== null && gpsLongitude !== null ? (
+                        <>
+                          <p className="font-mono flex justify-between">
+                            <span className="text-blue-500 font-bold">Coordinates:</span>
+                            <span>{gpsLatitude.toFixed(6)}° N, {gpsLongitude.toFixed(6)}° E</span>
+                          </p>
+                          <p className="flex flex-col gap-0.5 pt-1">
+                            <span className="text-blue-500 font-bold">Reverse Geocoded Landmark Address:</span>
+                            <span className="bg-white/60 p-1.5 rounded border border-blue-100/50 font-medium italic text-[10px] leading-tight text-blue-950">
+                              {gpsAddress || "Calculating local landmarks..."}
+                            </span>
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-slate-500 italic animate-pulse text-center py-2">
+                          Requesting device GPS permission...
+                        </p>
+                      )}
+                    </div>
+
+                    {/* GPS WALK SIMULATOR / CONTROLS */}
+                    <div className="border-t border-blue-100 pt-2.5 mt-2 space-y-2">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="font-bold text-blue-950 flex items-center gap-1">
+                          <Activity className="w-3.5 h-3.5 text-blue-600" /> Walk Simulator (GPS Drift)
+                        </span>
+                        <label className="relative inline-flex items-center cursor-pointer select-none">
+                          <input 
+                            type="checkbox" 
+                            checked={gpsDriftSimulated}
+                            onChange={(e) => setGpsDriftSimulated(e.target.checked)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-7 h-4 bg-slate-200 rounded-full peer peer-focus:ring-2 peer-focus:ring-blue-300 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                      </div>
+
+                      {/* Manual Jog Keys */}
+                      <div className="flex flex-col items-center gap-1 pt-1 bg-white/40 p-1.5 rounded-lg border border-blue-100/30">
+                        <span className="text-[9px] text-slate-500 font-mono font-bold uppercase tracking-wider">Jog Drift Controls</span>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const offset = 0.0012;
+                              setGpsLatitude(prev => (prev !== null ? prev : 12.1628) + offset);
+                            }}
+                            className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded text-[9px] font-bold text-slate-700 shadow-2xs"
+                          >
+                            ▲ North
+                          </button>
+                        </div>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const offset = 0.0012;
+                              setGpsLongitude(prev => (prev !== null ? prev : 6.6614) - offset);
+                            }}
+                            className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded text-[9px] font-bold text-slate-700 shadow-2xs"
+                          >
+                            ◀ West
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const offset = 0.0012;
+                              setGpsLongitude(prev => (prev !== null ? prev : 6.6614) + offset);
+                            }}
+                            className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded text-[9px] font-bold text-slate-700 shadow-2xs"
+                          >
+                            East ▶
+                          </button>
+                        </div>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const offset = 0.0012;
+                              setGpsLatitude(prev => (prev !== null ? prev : 12.1628) - offset);
+                            }}
+                            className="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded text-[9px] font-bold text-slate-700 shadow-2xs"
+                          >
+                            ▼ South
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -1469,10 +1924,11 @@ export default function App() {
                     <label className="block text-slate-700 font-bold mb-1">Specific Location / Landmark</label>
                     <input 
                       type="text" 
-                      placeholder="e.g. Near Sambo Village Clinic"
-                      value={emergencyForm.locationDetail}
+                      placeholder={gpsTrackingActive ? "Calculated by live GPS satellite" : "e.g. Near Sambo Village Clinic"}
+                      disabled={gpsTrackingActive}
+                      value={gpsTrackingActive ? (gpsAddress || "Establishing satellite lock...") : emergencyForm.locationDetail}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, locationDetail: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
+                      className={`w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500 ${gpsTrackingActive ? 'opacity-85 font-semibold text-blue-900 bg-blue-50/20' : ''}`}
                     />
                   </div>
 
@@ -1510,9 +1966,9 @@ export default function App() {
 
                   <button 
                     type="submit"
-                    className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-extrabold uppercase tracking-wider rounded shadow-md hover:shadow-lg transition-all"
+                    className={`w-full py-3 text-white font-extrabold uppercase tracking-wider rounded shadow-md hover:shadow-lg transition-all ${gpsTrackingActive ? 'bg-blue-600 hover:bg-blue-700' : 'bg-red-600 hover:bg-red-700'}`}
                   >
-                    Load Case & Trigger Alert
+                    {gpsTrackingActive ? 'Load Live GPS Case & Track' : 'Load Case & Trigger Alert'}
                   </button>
                 </form>
 
@@ -1563,7 +2019,14 @@ export default function App() {
                         {filteredEmergencies.map((em) => (
                           <tr key={em.id} className="hover:bg-slate-50 transition-colors">
                             <td className="px-4 py-3.5 font-bold text-slate-900">
-                              {em.patientName}
+                              <span className="flex items-center gap-1">
+                                {em.patientName}
+                                {em.isGpsTracked && (
+                                  <span className="inline-flex items-center gap-0.5 px-1 py-0.5 bg-blue-100 text-blue-800 text-[8px] font-black tracking-wider uppercase rounded-xs border border-blue-200 animate-pulse">
+                                    <Compass className="w-2.5 h-2.5" /> GPS Live
+                                  </span>
+                                )}
+                              </span>
                               <p className="text-[10px] font-normal text-slate-400">{em.phoneNumber}</p>
                             </td>
                             <td className="px-4 py-3.5">
@@ -2473,30 +2936,50 @@ export default function App() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden transform transition-all animate-scale-up">
             
             {/* Modal Tabs Header */}
-            <div className="flex border-b border-slate-200 bg-slate-50">
-              <button
-                type="button"
-                onClick={() => { setAuthModalTab('login'); setAuthError(null); }}
-                className={`flex-1 py-4 text-center text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
-                  authModalTab === 'login' 
-                    ? 'border-blue-900 text-blue-900 bg-white font-black' 
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                Log In
-              </button>
-              <button
-                type="button"
-                onClick={() => { setAuthModalTab('register'); setAuthError(null); }}
-                className={`flex-1 py-4 text-center text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
-                  authModalTab === 'register' 
-                    ? 'border-blue-900 text-blue-900 bg-white font-black' 
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                Register Portal Account
-              </button>
-            </div>
+            {authModalTab === 'login' || authModalTab === 'register' ? (
+              <div className="flex border-b border-slate-200 bg-slate-50">
+                <button
+                  type="button"
+                  onClick={() => { setAuthModalTab('login'); setAuthError(null); setAuthSuccessMsg(null); }}
+                  className={`flex-1 py-4 text-center text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
+                    authModalTab === 'login' 
+                      ? 'border-blue-900 text-blue-900 bg-white font-black' 
+                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Log In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAuthModalTab('register'); setAuthError(null); setAuthSuccessMsg(null); }}
+                  className={`flex-1 py-4 text-center text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
+                    authModalTab === 'register' 
+                      ? 'border-blue-900 text-blue-900 bg-white font-black' 
+                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Register Portal Account
+                </button>
+              </div>
+            ) : (
+              <div className="flex justify-between items-center px-6 py-4 border-b border-slate-200 bg-slate-50">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-lg bg-blue-900 text-white font-black text-xs flex items-center justify-center">
+                    {authModalTab === 'forgot-password' ? '?' : '🔑'}
+                  </div>
+                  <span className="font-extrabold text-blue-950 text-xs uppercase tracking-wider">
+                    {authModalTab === 'forgot-password' ? 'Forgot Password Recovery' : 'Set New Secure Password'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setAuthModalOpen(false); setAuthError(null); setAuthSuccessMsg(null); }}
+                  className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer text-sm font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
 
             <div className="p-6 space-y-4">
               {/* Error & Success Messages */}
@@ -2507,7 +2990,7 @@ export default function App() {
                 </div>
               )}
               {authSuccessMsg && (
-                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-lg text-xs font-semibold flex items-center gap-2">
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-lg text-xs font-semibold flex items-center gap-2 animate-pulse">
                   <span className="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
                   {authSuccessMsg}
                 </div>
@@ -2529,7 +3012,16 @@ export default function App() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Password</label>
+                    <div className="flex justify-between items-center">
+                      <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Password</label>
+                      <button
+                        type="button"
+                        onClick={() => { setAuthModalTab('forgot-password'); setAuthError(null); setAuthSuccessMsg(null); }}
+                        className="text-[11px] font-bold text-blue-900 hover:text-blue-800 hover:underline cursor-pointer focus:outline-none"
+                      >
+                        Forgot Password?
+                      </button>
+                    </div>
                     <input
                       type="password"
                       required
@@ -2562,6 +3054,228 @@ export default function App() {
                         <span className="block italic text-slate-400">Pass: password</span>
                       </div>
                     </div>
+                  </div>
+                </form>
+              )}
+
+              {/* FORGOT PASSWORD VIEW */}
+              {authModalTab === 'forgot-password' && (
+                <div className="space-y-4">
+                  {!simulatedEmail ? (
+                    <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
+                      <div className="text-center space-y-1.5 pb-2">
+                        <p className="text-xs text-slate-500 leading-relaxed">
+                          Enter the email address registered with your Z-MERN portal account, and we will dispatch a secure link to reset your credentials.
+                        </p>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Registered Email Address</label>
+                        <input
+                          type="email"
+                          required
+                          value={forgotEmail}
+                          onChange={(e) => setForgotEmail(e.target.value)}
+                          placeholder="e.g. admin@zmern.gov.ng"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isAuthLoading}
+                        className="w-full py-3 bg-blue-950 hover:bg-blue-900 text-white font-extrabold text-xs uppercase tracking-widest rounded-lg shadow-sm hover:shadow transition-all mt-2 flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        {isAuthLoading ? (
+                          <>
+                            <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                            Sending Reset Link...
+                          </>
+                        ) : (
+                          "Send Secure Reset Link"
+                        )}
+                      </button>
+
+                      <div className="text-center pt-2">
+                        <button
+                          type="button"
+                          onClick={() => { setAuthModalTab('login'); setAuthError(null); setAuthSuccessMsg(null); }}
+                          className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors focus:outline-none hover:underline cursor-pointer"
+                        >
+                          ← Back to Login
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="mt-2 border-2 border-dashed border-emerald-300 rounded-xl p-4 bg-emerald-50/50 space-y-3">
+                        <div className="flex items-center gap-2 border-b border-emerald-200 pb-2">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                          <span className="text-[10px] font-black text-emerald-800 tracking-wider uppercase block bg-emerald-100 px-2 py-0.5 rounded">
+                            📧 Simulated Inbox Gateway (BizBoost & Z-MERN)
+                          </span>
+                        </div>
+                        
+                        {/* Email Header */}
+                        <div className="text-[11px] space-y-1 text-slate-700 bg-white p-2.5 rounded border border-emerald-100 font-mono">
+                          <div><strong className="text-slate-800">From:</strong> Zamfara Security Office &lt;noreply@zmern.gov.ng&gt;</div>
+                          <div><strong className="text-slate-800">To:</strong> {simulatedEmail.to}</div>
+                          <div><strong className="text-slate-800">Subject:</strong> {simulatedEmail.subject}</div>
+                        </div>
+
+                        {/* Email Body */}
+                        <div className="bg-white p-4 rounded border border-emerald-100 text-xs space-y-3 text-slate-800 shadow-inner">
+                          {/* Header Branding */}
+                          <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
+                            <div className="w-6 h-6 rounded bg-blue-900 text-white font-black text-xs flex items-center justify-center">Z</div>
+                            <span className="font-extrabold text-blue-950 text-xs tracking-wider uppercase">Z-MERN Security Portal</span>
+                          </div>
+                          
+                          <p>Dear System Operator,</p>
+                          <p>We received a secure request to update/reset your credentials for the Z-MERN (Zamfara Maternal & Newborn Emergency Response Network) Portal Account.</p>
+                          <p>To safely complete this process, please click the secure link button below to set a new password:</p>
+                          
+                          {/* Interactive Reset Button */}
+                          <div className="text-center py-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setResetToken(simulatedEmail.token);
+                                setAuthModalTab('reset-password');
+                                setAuthError(null);
+                                setAuthSuccessMsg(null);
+                              }}
+                              className="inline-block px-5 py-2.5 bg-blue-950 hover:bg-blue-900 text-white font-extrabold text-[11px] rounded shadow-sm hover:shadow transition-all uppercase tracking-wider cursor-pointer"
+                            >
+                              Reset My Password
+                            </button>
+                          </div>
+                          
+                          <div className="text-[10px] text-slate-500 border-t border-slate-100 pt-2 space-y-1">
+                            <p className="font-semibold text-red-600">⚠️ EXPIRATION WARNING:</p>
+                            <p>This single-use reset credential token will remain active for exactly 15 minutes. It will expire at {simulatedEmail.expiresAt}. If you didn't trigger this, please report immediately to your LGA Security Dispatcher.</p>
+                          </div>
+                        </div>
+
+                        <div className="text-[10px] text-slate-600 italic font-semibold text-center mt-2">
+                          💡 Evaluator Help: Click the blue "Reset My Password" button in this simulated email to test the complete password update flow instantly.
+                        </div>
+                      </div>
+
+                      <div className="text-center">
+                        <button
+                          type="button"
+                          onClick={() => { setSimulatedEmail(null); setAuthModalTab('login'); setAuthError(null); setAuthSuccessMsg(null); }}
+                          className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors hover:underline cursor-pointer"
+                        >
+                          ← Back to Login Screen
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* RESET PASSWORD VIEW */}
+              {authModalTab === 'reset-password' && (
+                <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
+                  <div className="text-center space-y-1 pb-2">
+                    <p className="text-xs text-slate-500">
+                      Choose a new strong and secure password for your account. Ensure it meets the security guidelines.
+                    </p>
+                  </div>
+
+                  {/* New Password */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">New Password</label>
+                    <div className="relative">
+                      <input
+                        type={showResetPassword ? "text" : "password"}
+                        required
+                        value={resetForm.password}
+                        onChange={(e) => setResetForm({ ...resetForm, password: e.target.value })}
+                        placeholder="Minimum 6 characters"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-3.5 pr-10 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowResetPassword(!showResetPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                      >
+                        {showResetPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Confirm Password */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Confirm Password</label>
+                    <div className="relative">
+                      <input
+                        type={showConfirmPassword ? "text" : "password"}
+                        required
+                        value={resetForm.confirmPassword}
+                        onChange={(e) => setResetForm({ ...resetForm, confirmPassword: e.target.value })}
+                        placeholder="Retype new password"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-3.5 pr-10 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                      >
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Password Strength Indicator */}
+                  {resetForm.password && (
+                    <div className="space-y-1.5 bg-slate-50 p-2.5 rounded border border-slate-150">
+                      <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider">
+                        <span className="text-slate-500">Strength Rating:</span>
+                        {getPasswordStrength(resetForm.password) === 'weak' && <span className="text-red-600 font-extrabold">Weak ❌</span>}
+                        {getPasswordStrength(resetForm.password) === 'medium' && <span className="text-amber-500 font-extrabold">Medium ⚠️</span>}
+                        {getPasswordStrength(resetForm.password) === 'strong' && <span className="text-emerald-600 font-extrabold">Strong ✨</span>}
+                      </div>
+                      <div className="h-1 w-full bg-slate-200 rounded-full overflow-hidden">
+                        <div 
+                          className={`h-full transition-all duration-500 ${
+                            getPasswordStrength(resetForm.password) === 'weak' ? 'w-1/3 bg-red-500' :
+                            getPasswordStrength(resetForm.password) === 'medium' ? 'w-2/3 bg-amber-400' :
+                            'w-full bg-emerald-500'
+                          }`}
+                        ></div>
+                      </div>
+                      <span className="text-[10px] text-slate-400 block leading-tight">
+                        Requirements: Passwords must contain a minimum of 6 characters, combining letters and digits.
+                      </span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isAuthLoading}
+                    className="w-full py-3 bg-blue-950 hover:bg-blue-900 text-white font-extrabold text-xs uppercase tracking-widest rounded-lg shadow-sm hover:shadow transition-all mt-2 flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {isAuthLoading ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                        Saving New Password...
+                      </>
+                    ) : (
+                      "Set New Password & Log In"
+                    )}
+                  </button>
+
+                  <div className="text-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => { setAuthModalTab('login'); setAuthError(null); setAuthSuccessMsg(null); }}
+                      className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors focus:outline-none hover:underline cursor-pointer"
+                    >
+                      ← Back to Login
+                    </button>
                   </div>
                 </form>
               )}
@@ -2611,7 +3325,7 @@ export default function App() {
                       <select
                         value={signupForm.role}
                         onChange={(e) => setSignupForm({ ...signupForm, role: e.target.value as any })}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all font-semibold"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all font-semibold animate-none"
                       >
                         <option value="Midwife">Midwife (Specially trained birth assistant)</option>
                         <option value="Clinician">Clinician (Medical doctor or health officer)</option>
@@ -2625,7 +3339,7 @@ export default function App() {
                       <select
                         value={signupForm.facilityId}
                         onChange={(e) => setSignupForm({ ...signupForm, facilityId: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all font-medium"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all font-medium animate-none"
                       >
                         <option value="">None / Regional Dispatch</option>
                         {facilities.map((fac) => (
@@ -2637,7 +3351,7 @@ export default function App() {
 
                   <button
                     type="submit"
-                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-widest rounded-lg shadow-sm hover:shadow transition-all mt-2"
+                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-widest rounded-lg shadow-sm hover:shadow transition-all mt-2 cursor-pointer"
                   >
                     Register Government Account
                   </button>

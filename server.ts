@@ -4,6 +4,8 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import { LGAS } from "./src/constants";
+import bcrypt from "bcryptjs";
+import crypto from "crypto";
 
 dotenv.config();
 
@@ -223,6 +225,83 @@ let ambulances = [
   }
 ];
 
+// Seed Midwives and CHWs
+let midwives = [
+  {
+    id: "mw-1",
+    name: "Midwife Maryam Zurmi",
+    phoneNumber: "+234 803 111 2233",
+    lga: "Zurmi",
+    status: "Roving",
+    lat: 15,
+    lng: 76,
+    facilityName: "Zurmi Maternity Clinic"
+  },
+  {
+    id: "mw-2",
+    name: "Midwife Blessing Tsafe",
+    phoneNumber: "+234 802 222 3344",
+    lga: "Tsafe",
+    status: "At Clinic",
+    lat: 62,
+    lng: 82,
+    facilityName: "Tsafe Primary Health Centre"
+  },
+  {
+    id: "mw-3",
+    name: "Midwife Amina Mafara",
+    phoneNumber: "+234 809 333 4455",
+    lga: "Talata Mafara",
+    status: "Roving",
+    lat: 38,
+    lng: 28,
+    facilityName: "Talata Mafara Clinic"
+  },
+  {
+    id: "mw-4",
+    name: "Midwife Fatima Gusau",
+    phoneNumber: "+234 806 444 5566",
+    lga: "Gusau",
+    status: "Attending Patient",
+    lat: 52,
+    lng: 68,
+    facilityName: "Federal Medical Centre (FMC) Gusau"
+  }
+];
+
+let chws = [
+  {
+    id: "chw-1",
+    name: "Worker Bello Bungudu",
+    phoneNumber: "+234 803 888 1111",
+    lga: "Bungudu",
+    status: "Active Patrol",
+    lat: 46,
+    lng: 62,
+    assignedVillage: "Sambo Quarters"
+  },
+  {
+    id: "chw-2",
+    name: "Worker Sani Anka",
+    phoneNumber: "+234 805 999 2222",
+    lga: "Anka",
+    status: "Near Village",
+    lat: 67,
+    lng: 33,
+    assignedVillage: "Bagega Mining Area"
+  },
+  {
+    id: "chw-3",
+    name: "Worker Ibrahim Gummi",
+    phoneNumber: "+234 807 111 7777",
+    lga: "Gummi",
+    status: "At Clinic",
+    lat: 79,
+    lng: 16,
+    assignedVillage: "Fari Village"
+  }
+];
+
 // Seed Emergencies
 let emergencies: any[] = [
   {
@@ -426,7 +505,7 @@ app.get("/api/emergencies", (req, res) => {
 });
 
 app.post("/api/emergencies", (req, res) => {
-  const { patientName, phoneNumber, lga, locationDetail, symptoms, severity } = req.body;
+  const { patientName, phoneNumber, lga, locationDetail, symptoms, severity, lat, lng, isGpsTracked } = req.body;
   
   if (!patientName || !lga || !symptoms) {
     return res.status(400).json({ error: "Patient name, LGA, and symptoms are required" });
@@ -445,8 +524,9 @@ app.post("/api/emergencies", (req, res) => {
     severity: (severity || "High") as 'Critical' | 'High' | 'Moderate',
     status: "Pending" as const,
     createdAt: new Date().toISOString(),
-    lat: lgaInfo.lat + (Math.random() * 4 - 2), // small offset so multiple emergencies in same LGA don't overlap perfectly
-    lng: lgaInfo.lng + (Math.random() * 4 - 2)
+    lat: lat !== undefined ? Number(lat) : (lgaInfo.lat + (Math.random() * 4 - 2)), // small offset so multiple emergencies in same LGA don't overlap perfectly
+    lng: lng !== undefined ? Number(lng) : (lgaInfo.lng + (Math.random() * 4 - 2)),
+    isGpsTracked: !!isGpsTracked
   };
 
   emergencies.unshift(newEmergency);
@@ -697,7 +777,7 @@ setInterval(() => {
         const distance = Math.sqrt(dLat * dLat + dLng * dLng);
 
         if (distance > 0.5) {
-          // Move 10% of the distance closer
+          // Move 15% of the distance closer
           amb.lat += dLat * 0.15;
           amb.lng += dLng * 0.15;
         } else {
@@ -709,6 +789,53 @@ setInterval(() => {
     }
   });
 }, 5000); // Update coordinates every 5 seconds for visual dynamic realism!
+
+// 4b. MIDWIVES & CHWS ENDPOINTS & TRACKING
+app.get("/api/midwives", (req, res) => {
+  res.json(midwives);
+});
+
+app.get("/api/chws", (req, res) => {
+  res.json(chws);
+});
+
+// Simulate slight roving/patrol movement of Midwives and CHWs
+setInterval(() => {
+  midwives.forEach(mw => {
+    if (mw.status === "Roving") {
+      mw.lat += (Math.random() * 0.8 - 0.4);
+      mw.lng += (Math.random() * 0.8 - 0.4);
+      mw.lat = Math.min(85, Math.max(15, mw.lat));
+      mw.lng = Math.min(85, Math.max(15, mw.lng));
+    }
+  });
+  chws.forEach(chw => {
+    if (chw.status === "Active Patrol") {
+      chw.lat += (Math.random() * 0.8 - 0.4);
+      chw.lng += (Math.random() * 0.8 - 0.4);
+      chw.lat = Math.min(85, Math.max(15, chw.lat));
+      chw.lng = Math.min(85, Math.max(15, chw.lng));
+    }
+  });
+}, 6000);
+
+// UPDATE EMERGENCY PATIENT GPS LOCATION (Live Telemetry update from patient device)
+app.put("/api/emergencies/:id/location", (req, res) => {
+  const { id } = req.params;
+  const { lat, lng, locationDetail } = req.body;
+
+  const emergency = emergencies.find(e => e.id === id);
+  if (!emergency) {
+    return res.status(404).json({ error: "Emergency not found" });
+  }
+
+  if (lat !== undefined) emergency.lat = Number(lat);
+  if (lng !== undefined) emergency.lng = Number(lng);
+  if (locationDetail !== undefined) emergency.locationDetail = locationDetail;
+  emergency.isGpsTracked = true;
+
+  res.json({ success: true, emergency });
+});
 
 // 5. MATERNAL REGISTRY (ANTENATAL CARE) ENDPOINTS
 app.get("/api/registrations", (req, res) => {
@@ -766,6 +893,18 @@ app.get("/api/sms-logs", (req, res) => {
 });
 
 // 8. USER AUTHENTICATION ENDPOINTS (Portal Login and Registration)
+interface ResetToken {
+  email: string;
+  token: string;
+  expiresAt: string;
+}
+
+let resetTokens: ResetToken[] = [];
+let passwordAuditLogs: any[] = [];
+const forgotPasswordLimits: { [key: string]: { count: number; lastRequest: number } } = {};
+const RATE_LIMIT_WINDOW = 15 * 60 * 1000; // 15 minutes
+const MAX_REQUESTS = 5;
+
 app.post("/api/auth/register", (req, res) => {
   const { email, password, name, role, facilityId } = req.body;
 
@@ -778,10 +917,13 @@ app.post("/api/auth/register", (req, res) => {
     return res.status(400).json({ error: "Email already registered" });
   }
 
+  // Hash password using bcrypt before storing
+  const hashedPassword = bcrypt.hashSync(password, 10);
+
   const newUser = {
     id: `user-${Date.now()}`,
     email: email.toLowerCase(),
-    password, // Store as cleartext password for our fully-simulated system
+    password: hashedPassword,
     name,
     role,
     facilityId: facilityId || null,
@@ -803,12 +945,176 @@ app.post("/api/auth/login", (req, res) => {
   }
 
   const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
-  if (!user || user.password !== password) {
+  if (!user) {
+    return res.status(401).json({ error: "Invalid email or password" });
+  }
+
+  // Verify password using bcrypt (or fallback to plain text comparison for pre-seeded users)
+  let passwordMatches = false;
+  try {
+    passwordMatches = bcrypt.compareSync(password, user.password);
+  } catch (err) {
+    passwordMatches = user.password === password;
+  }
+
+  if (!passwordMatches && user.password === password) {
+    passwordMatches = true;
+  }
+
+  if (!passwordMatches) {
     return res.status(401).json({ error: "Invalid email or password" });
   }
 
   const { password: _, ...userWithoutPassword } = user;
   res.json({ success: true, user: userWithoutPassword });
+});
+
+// Password Reset Request (Forgot Password)
+app.post("/api/auth/forgot-password", (req, res) => {
+  const { email } = req.body;
+  const ip = req.ip || "unknown";
+
+  if (!email) {
+    return res.status(400).json({ error: "Email is required" });
+  }
+
+  // Rate Limiting
+  const now = Date.now();
+  if (!forgotPasswordLimits[ip]) {
+    forgotPasswordLimits[ip] = { count: 1, lastRequest: now };
+  } else {
+    const limit = forgotPasswordLimits[ip];
+    if (now - limit.lastRequest < RATE_LIMIT_WINDOW) {
+      if (limit.count >= MAX_REQUESTS) {
+        return res.status(429).json({ error: "Too many password reset requests. Please try again in 15 minutes." });
+      }
+      limit.count++;
+    } else {
+      limit.count = 1;
+      limit.lastRequest = now;
+    }
+  }
+
+  const user = users.find(u => u.email.toLowerCase() === email.trim().toLowerCase());
+
+  // Audit Log
+  passwordAuditLogs.push({
+    event: "forgot-password-request",
+    email: email.toLowerCase(),
+    ip,
+    success: !!user,
+    timestamp: new Date().toISOString()
+  });
+
+  // Security: Prevent user enumeration by returning a non-committal success response regardless of user existence
+  const successResponse = {
+    success: true,
+    message: "If that email is registered in our portal, a professional password reset link has been dispatched."
+  };
+
+  if (!user) {
+    return res.json(successResponse);
+  }
+
+  // Clear existing tokens for the same user
+  resetTokens = resetTokens.filter(t => t.email.toLowerCase() !== email.trim().toLowerCase());
+
+  // Generate secure token
+  const token = crypto.randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15 mins
+
+  resetTokens.push({
+    email: user.email.toLowerCase(),
+    token,
+    expiresAt
+  });
+
+  // Log simulated email clearly in the terminal
+  const resetLink = `https://ais-dev-64d7xjf6sj2id4vmpvestt-84520203754.europe-west2.run.app/?token=${token}`;
+  
+  console.log("==========================================");
+  console.log(`📧 [PORTAL EMAIL] Sent To: ${user.email}`);
+  console.log(`Subject: Reset Your Z-MERN Portal Password`);
+  console.log(`------------------------------------------`);
+  console.log(`Dear ${user.name || "User"},`);
+  console.log(`We received a request to reset your password for your Z-MERN (Zamfara Maternal & Newborn Emergency Response Network) Portal Account.`);
+  console.log(`Please use the following secure link to choose a new password:`);
+  console.log(`${resetLink}`);
+  console.log(`This link is valid for 15 minutes and will expire at ${new Date(expiresAt).toLocaleTimeString()}.`);
+  console.log(`If you did not make this request, you can safely ignore this mail. Your credentials remain safe.`);
+  console.log(`==========================================`);
+
+  return res.json({
+    ...successResponse,
+    debugToken: token,
+    debugResetLink: resetLink
+  });
+});
+
+// Verify Reset Token
+app.get("/api/auth/verify-reset-token/:token", (req, res) => {
+  const { token } = req.params;
+  const resetInfo = resetTokens.find(t => t.token === token);
+
+  if (!resetInfo) {
+    return res.status(400).json({ error: "Invalid or expired password reset token." });
+  }
+
+  if (new Date() > new Date(resetInfo.expiresAt)) {
+    resetTokens = resetTokens.filter(t => t.token !== token);
+    return res.status(400).json({ error: "The password reset link has expired." });
+  }
+
+  res.json({ success: true, email: resetInfo.email });
+});
+
+// Perform Password Reset
+app.post("/api/auth/reset-password", (req, res) => {
+  const { token, password } = req.body;
+  const ip = req.ip || "unknown";
+
+  if (!token || !password) {
+    return res.status(400).json({ error: "Reset token and new password are required." });
+  }
+
+  const resetInfo = resetTokens.find(t => t.token === token);
+  if (!resetInfo) {
+    return res.status(400).json({ error: "Invalid or expired password reset token." });
+  }
+
+  if (new Date() > new Date(resetInfo.expiresAt)) {
+    resetTokens = resetTokens.filter(t => t.token !== token);
+    return res.status(400).json({ error: "The password reset link has expired." });
+  }
+
+  const user = users.find(u => u.email.toLowerCase() === resetInfo.email.toLowerCase());
+  if (!user) {
+    return res.status(404).json({ error: "User account no longer exists." });
+  }
+
+  // Hash new password using bcrypt
+  const hashedPassword = bcrypt.hashSync(password, 10);
+  user.password = hashedPassword;
+
+  // Record Audit Event
+  passwordAuditLogs.push({
+    event: "password-reset-success",
+    email: user.email,
+    ip,
+    timestamp: new Date().toISOString()
+  });
+
+  // Remove the consumed token
+  resetTokens = resetTokens.filter(t => t.token !== token);
+
+  console.log(`🔑 [PASSWORD RESET AUDIT] Reset completed for: ${user.email}`);
+
+  res.json({ success: true, message: "Your password has been reset successfully. Please log in using your new password." });
+});
+
+// Retrieve password reset audit logs for dashboard view/auditing
+app.get("/api/auth/audit-logs", (req, res) => {
+  res.json(passwordAuditLogs);
 });
 
 

@@ -14,6 +14,29 @@ export interface Emergency {
   notes?: string;
   lat: number;
   lng: number;
+  isGpsTracked?: boolean;
+}
+
+export interface MidwifeTrack {
+  id: string;
+  name: string;
+  phoneNumber: string;
+  lga: string;
+  status: 'Roving' | 'At Clinic' | 'Attending Patient';
+  lat: number;
+  lng: number;
+  facilityName: string;
+}
+
+export interface ChwTrack {
+  id: string;
+  name: string;
+  phoneNumber: string;
+  lga: string;
+  status: 'Active Patrol' | 'Near Village' | 'At Clinic';
+  lat: number;
+  lng: number;
+  assignedVillage: string;
 }
 
 export interface Facility {
