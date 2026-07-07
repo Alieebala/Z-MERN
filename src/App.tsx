@@ -322,7 +322,12 @@ export default function App() {
       const response = await fetch(`/api/facilities/${selectedFacilityForBlood.id}/update-inventory`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bloodStock: bloodUpdate })
+        body: JSON.stringify({ 
+          bloodStock: { ...selectedFacilityForBlood.bloodStock, ...bloodUpdate },
+          bedsAvailable: selectedFacilityForBlood.bedsAvailable,
+          midwivesOnDuty: selectedFacilityForBlood.midwivesOnDuty,
+          doctorsOnDuty: selectedFacilityForBlood.doctorsOnDuty
+        })
       });
       if (response.ok) {
         setSelectedFacilityForBlood(null);
@@ -1245,7 +1250,7 @@ export default function App() {
                   <div key={idx} className="bg-white border border-slate-200 rounded-xl overflow-hidden transition-all">
                     <button 
                       onClick={() => setActiveFAQ(activeFAQ === idx ? null : idx)}
-                      className="w-full text-left p-5 flex justify-between items-center hover:bg-slate-55/40 transition-colors"
+                      className="w-full text-left p-5 flex justify-between items-center hover:bg-slate-50/40 transition-colors"
                     >
                       <span className="font-bold text-slate-950 text-sm">{faq.q}</span>
                       <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${activeFAQ === idx ? 'transform rotate-180' : ''}`} />
