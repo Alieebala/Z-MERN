@@ -231,14 +231,14 @@ let emergencies: any[] = [
     phoneNumber: "+234 803 777 2233",
     lga: "Bungudu",
     locationDetail: "PHC Bungudu Quarters",
-    symptoms: "Severe post-partum hemorrhage (bleeding) after birth of a healthy baby boy.",
+    symptoms: "Severe bleeding after childbirth (heavy bleeding after a baby is born) after birth of a healthy baby boy.",
     severity: "Critical" as const,
     status: "Resolved" as const,
     assignedAmbulanceId: "amb-1",
     destinationFacilityId: "fac-1",
     createdAt: new Date(Date.now() - 3600000 * 4).toISOString(), // 4 hours ago
     resolvedAt: new Date(Date.now() - 3600000 * 3).toISOString(), // 3 hours ago
-    notes: "Successfully transferred to FMC Gusau. Blood transfusion initiated (2 units O+). Mother stabilized.",
+    notes: "Successfully transferred to FMC Gusau. Blood transfusion (giving donor blood to a patient) initiated (2 units O+). Mother stabilized.",
     lat: 48,
     lng: 60
   },
@@ -248,7 +248,7 @@ let emergencies: any[] = [
     phoneNumber: "+234 814 222 1100",
     lga: "Anka",
     locationDetail: "Village Square, near central well, Anka LGA",
-    symptoms: "Eclampsia, experiencing active convulsive seizures, 38 weeks pregnant.",
+    symptoms: "Pregnancy-related seizures (dangerous fits caused by very high blood pressure during pregnancy), experiencing active convulsive seizures, 38 weeks pregnant.",
     severity: "Critical" as const,
     status: "Dispatched" as const,
     assignedAmbulanceId: "amb-4",
@@ -263,7 +263,7 @@ let emergencies: any[] = [
     phoneNumber: "+234 802 999 4455",
     lga: "Bukkuyum",
     locationDetail: "Gidan Sambo village clinic, Bukkuyum",
-    symptoms: "Obstructed labor, labor pain for over 24 hours, midwife reports fetal distress.",
+    symptoms: "Blocked childbirth (when the baby is physically blocked from coming out during labor), labor pain for over 24 hours, midwife reports unborn baby distress (signs that the baby is not getting enough oxygen in the womb).",
     severity: "High" as const,
     status: "Pending" as const,
     createdAt: new Date(Date.now() - 600000).toISOString(), // 10 mins ago
@@ -284,7 +284,7 @@ let maternalRecords = [
     phoneNumber: "+234 803 111 2222",
     assignedMidwife: "Midwife Maryam Zurmi",
     status: "Active" as const,
-    notes: "History of hypertension. Checked blood pressure weekly."
+    notes: "History of hypertension (high blood pressure). Checked blood pressure weekly."
   },
   {
     id: "mat-2",
@@ -296,7 +296,7 @@ let maternalRecords = [
     phoneNumber: "+234 806 333 4444",
     assignedMidwife: "Midwife Blessing Tsafe",
     status: "Active" as const,
-    notes: "Normal presentation. Iron and folate supplements supplied."
+    notes: "Normal presentation. Iron and folic acid tablets (vital blood-building supplements) supplied."
   },
   {
     id: "mat-3",
@@ -308,7 +308,7 @@ let maternalRecords = [
     phoneNumber: "+234 812 444 5555",
     assignedMidwife: "Midwife Amina Mafara",
     status: "Active" as const,
-    notes: "Gestational diabetes monitored. Advised to deliver at General Hospital."
+    notes: "Pregnancy-related diabetes [gestational diabetes] (high blood sugar that starts during pregnancy) monitored. Advised to deliver at General Hospital."
   },
   {
     id: "mat-4",
@@ -320,7 +320,7 @@ let maternalRecords = [
     phoneNumber: "+234 803 888 1111",
     assignedMidwife: "Midwife Fatima Gusau",
     status: "Active" as const,
-    notes: "Primi gravida, severe anemia (Hb 8.2). Undergoing nutritional support."
+    notes: "First-time pregnancy [primi gravida] (a woman who is pregnant for the very first time), severe low blood count [severe anemia] (having too few red blood cells, which causes tiredness and weakness, with hemoglobin level of 8.2). Undergoing nutritional support."
   },
   {
     id: "mat-5",
@@ -341,7 +341,7 @@ let smsLogs: any[] = [
   {
     id: "sms-1",
     sender: "+234 809 123 4567",
-    message: "URGENT: Pregnant woman Fatima in Anka central village convulsing, eclampsia suspected. Please dispatch ambulance.",
+    message: "URGENT: Pregnant woman Fatima in Anka central village is convulsing, pregnancy-related seizures (dangerous fits caused by very high blood pressure during pregnancy) suspected. Please dispatch ambulance.",
     timestamp: new Date(Date.now() - 1800000).toISOString(),
     parsed: true,
     emergencyId: "em-2"
@@ -349,7 +349,7 @@ let smsLogs: any[] = [
   {
     id: "sms-2",
     sender: "+234 806 777 8888",
-    message: "Aisha in Bungudu PHC bleeding severely after delivery. We need urgent referral to Gusau FMC.",
+    message: "Aisha in Bungudu PHC is suffering from severe bleeding after childbirth (heavy bleeding after a baby is born). We need urgent referral (hospital transfer for specialized care) to Gusau FMC.",
     timestamp: new Date(Date.now() - 3600000 * 4).toISOString(),
     parsed: true,
     emergencyId: "em-1"
@@ -357,7 +357,7 @@ let smsLogs: any[] = [
   {
     id: "sms-3",
     sender: "+234 812 000 9999",
-    message: "Zainab Balarabe in Sambo village Bukkuyum in labor for 24 hours, babies heart rate is weak. Need help.",
+    message: "Zainab Balarabe in Sambo village Bukkuyum has been in labor for 24 hours, suggesting blocked childbirth (when the baby is physically blocked from coming out), baby's heart rate is weak indicating unborn baby distress (signs that the baby is not getting enough oxygen in the womb). Need help.",
     timestamp: new Date(Date.now() - 600000).toISOString(),
     parsed: true,
     emergencyId: "em-3"

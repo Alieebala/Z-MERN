@@ -423,20 +423,20 @@ export default function App() {
   // Premade SMS templates for fast simulation
   const SMS_TEMPLATES = [
     {
-      label: "Eclampsia in Bukkuyum",
-      text: "Distress: Aisha Bello in Sambo village Bukkuyum in heavy labor for 30 hours, is fitting and unconscious. Please send midwife & vehicle immediately."
+      label: "Pregnancy Seizures [Eclampsia] in Bukkuyum",
+      text: "Distress: Aisha Bello in Sambo village Bukkuyum is in heavy labor for 30 hours, is experiencing active pregnancy-related seizures (dangerous fits caused by very high blood pressure during pregnancy) and is unconscious. Please send an ambulance and midwife immediately."
     },
     {
-      label: "PPH in Gummi Clinic",
-      text: "URGENT: Postpartum hemorrhage. Mother Maryam age 24 bleeding heavily after delivery at Gummi health centre. Needs immediate blood transfusion and FMC transfer."
+      label: "Severe Bleeding after Birth [Postpartum Hemorrhage] in Gummi Clinic",
+      text: "URGENT: Severe bleeding after childbirth (heavy bleeding after a baby is born). Mother Maryam, age 24, is bleeding heavily after delivery at Gummi health centre. Needs an immediate blood transfusion (blood replacement) and FMC transfer."
     },
     {
-      label: "Newborn Distress Shinkafi",
-      text: "Newborn emergency in Shinkafi: Baby is blue and not breathing well after delivery. Traditional birth attendant requesting urgent dispatch."
+      label: "Newborn Breathing Emergency [Distress] in Shinkafi",
+      text: "Newborn distress (baby breathing emergency) in Shinkafi: The baby is blue and not breathing well after delivery. The community birthing assistant (local helper who assists births at home) requests urgent help."
     },
     {
-      label: "Obstructed Labor Maru",
-      text: "Pregnant woman Halima Umar in Maru rural community is 40 weeks with severe obstructed labor. Local clinic needs ambulance transport."
+      label: "Blocked Childbirth [Obstructed Labor] in Maru",
+      text: "Pregnant woman Halima Umar in Maru rural community is 40 weeks pregnant with severe blocked childbirth (when the baby is physically blocked from coming out during labor). Local clinic needs an ambulance immediately."
     }
   ];
 
@@ -727,10 +727,9 @@ export default function App() {
                     Saving <span className="text-emerald-600">Newborns</span>.
                   </h1>
                   <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
-                    Welcome to the <strong>Zamfara Maternal & Newborn Emergency Response Network (Z-MERN)</strong>. 
-                    We integrate localized primary healthcare facilities, dispatchable state ambulances, blood banks, and 
-                    a <strong>Gemini AI-powered SMS Gateway</strong> to bypass connectivity gaps, offering immediate life-saving coordination 
-                    for poor rural communities.
+                    Welcome to the <strong>Zamfara Maternal [Care for Mothers] & Newborn [Care for Babies] Emergency Response Network (Z-MERN)</strong>. 
+                    We connect local healthcare clinics, ready-to-go state ambulances, emergency blood stocks (stored bags of blood), and 
+                    a <strong>Gemini AI-powered SMS Gateway (a smart tool that reads text messages and updates the website)</strong> to coordinate immediate, life-saving medical transport and clinical care for poor rural families.
                   </p>
 
                   {/* Primary Call to Actions */}
@@ -753,7 +752,7 @@ export default function App() {
                       onClick={() => setActiveTab('registry')}
                       className="px-6 py-3 border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-bold rounded-lg transition-all"
                     >
-                      Prenatal Registry
+                      Pregnancy Registry
                     </button>
                   </div>
 
@@ -761,10 +760,10 @@ export default function App() {
                   <div className="p-4 bg-white border border-emerald-100 rounded-xl max-w-xl shadow-xs">
                     <h3 className="font-bold text-slate-900 text-xs flex items-center gap-1.5 text-emerald-800">
                       <Heart className="w-4 h-4 text-emerald-600 shrink-0" />
-                      Poverty Alleviation and Health Equity Impact
+                      Poverty Alleviation (helping reduce poverty) and Health Equity (fair access to healthcare) Impact
                     </h3>
                     <p className="text-slate-500 text-[11px] leading-relaxed mt-1">
-                      By guaranteeing fully free state-subsidized ambulance dispatch, blood unit tracking, and referral pathways, Z-MERN shields low-income rural households in Zamfara State from catastrophic out-of-pocket health costs, breaking the vicious cycle of poverty triggered by medical crises.
+                      By providing completely free ambulance dispatch, blood supply tracking, and hospital transfer pathways, Z-MERN protects low-income rural families in Zamfara State from huge out-of-pocket medical bills. This stops families from falling into extreme poverty due to sudden health crises.
                     </p>
                   </div>
                 </div>
@@ -845,8 +844,8 @@ export default function App() {
               <div className="mb-6 flex flex-col md:flex-row items-start md:items-end justify-between">
                 <div>
                   <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-widest block">Interactive Live Map Gateway</span>
-                  <h2 className="text-3xl font-black text-blue-950 tracking-tight">Geographic Information System (GIS) Commander</h2>
-                  <p className="text-slate-500 text-sm mt-1">Real-time status of health centers, clinical hubs, active cases, and tracking ambulances in Zamfara State.</p>
+                  <h2 className="text-3xl font-black text-blue-950 tracking-tight">Geographic Information System [GIS] Map (Interactive map showing clinic and vehicle locations)</h2>
+                  <p className="text-slate-500 text-sm mt-1">Real-time positions of health centers, clinical hubs, active patients, and tracked ambulances in Zamfara State.</p>
                 </div>
                 <button 
                   onClick={loadData}
@@ -877,11 +876,11 @@ export default function App() {
                 {/* Sidebar statistics details */}
                 <div className="space-y-4">
                   <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs">
-                    <h3 className="font-bold text-blue-950 text-sm mb-3">Facility Distribution</h3>
+                    <h3 className="font-bold text-blue-950 text-sm mb-3">Facility Distribution (Number of clinics and hospitals)</h3>
                     <div className="space-y-3">
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-slate-600 font-medium">Primary Health Centres</span>
+                          <span className="text-slate-600 font-medium">Primary Health Centres [PHCs] (local clinics)</span>
                           <span className="font-bold text-slate-900">{facilities.filter(f => f.type === 'PHC').length} / 120 statewide</span>
                         </div>
                         <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
@@ -890,7 +889,7 @@ export default function App() {
                       </div>
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-slate-600 font-medium">Referral Hubs & Gen Hospitals</span>
+                          <span className="text-slate-600 font-medium">Referral Hubs (larger hospitals for specialized care)</span>
                           <span className="font-bold text-slate-900">{facilities.filter(f => f.type !== 'PHC').length} registered</span>
                         </div>
                         <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
@@ -899,7 +898,7 @@ export default function App() {
                       </div>
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-slate-600 font-medium">Ambulance Fleet Readiness</span>
+                          <span className="text-slate-600 font-medium">Ambulance Readiness</span>
                           <span className="font-bold text-slate-900">{ambulances.filter(a => a.status === 'Available').length} / {ambulances.length} Active</span>
                         </div>
                         <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
@@ -912,10 +911,10 @@ export default function App() {
                   <div className="bg-gradient-to-br from-blue-900 to-blue-950 text-white p-5 rounded-xl shadow-md space-y-3">
                     <h3 className="font-bold text-sm text-emerald-400 flex items-center gap-1.5">
                       <ShieldAlert className="w-4 h-4 text-emerald-400" />
-                      Active Dispatch Flow
+                      Active Dispatch Flow (How we send help)
                     </h3>
                     <p className="text-[11px] text-slate-300 leading-relaxed">
-                      Rural midwives send distress texts. The system parses them, matches coordinates to LGAs, flags available blood stocks at the closest Referral Hubs, and dispatches the nearest ambulance.
+                      Rural midwives send urgent distress text messages from basic mobile phones. The smart AI system reads them, maps the location, identifies matching blood bags at the closest larger hospital, and dispatches the nearest ambulance.
                     </p>
                     <button 
                       onClick={() => setActiveTab('dispatch')}
@@ -941,12 +940,12 @@ export default function App() {
                   <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
                     <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Registered Mothers</p>
                     <h4 className="text-4xl font-extrabold text-emerald-400 mt-2">{stats?.registeredPregnantWomen || 425}</h4>
-                    <span className="text-[10px] text-slate-500 mt-1 block">Prenatal network tracking</span>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Pregnancy system tracking</span>
                   </div>
                   <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
                     <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Newborn Records</p>
                     <h4 className="text-4xl font-extrabold text-blue-400 mt-2">{stats?.newbornRecords || 184}</h4>
-                    <span className="text-[10px] text-slate-500 mt-1 block">Safe deliveries logged</span>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Safe births recorded</span>
                   </div>
                   <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
                     <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Clinics & PHCs</p>
@@ -956,7 +955,7 @@ export default function App() {
                   <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
                     <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Midwives Tracked</p>
                     <h4 className="text-4xl font-extrabold text-emerald-400 mt-2">{stats?.midwives || 84}</h4>
-                    <span className="text-[10px] text-slate-500 mt-1 block">Active on-call roster</span>
+                    <span className="text-[10px] text-slate-500 mt-1 block">On-duty birth assistants</span>
                   </div>
                   <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
                     <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Doctors on Duty</p>
@@ -967,7 +966,7 @@ export default function App() {
                   <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
                     <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Active Ambulances</p>
                     <h4 className="text-4xl font-extrabold text-white mt-2">{stats?.ambulances || 6}</h4>
-                    <span className="text-[10px] text-slate-500 mt-1 block">With GIS tracking</span>
+                    <span className="text-[10px] text-slate-500 mt-1 block">With GIS map tracking</span>
                   </div>
                   <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
                     <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Blood Stock Units</p>
@@ -977,17 +976,17 @@ export default function App() {
                   <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
                     <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Total Responded Cases</p>
                     <h4 className="text-4xl font-extrabold text-emerald-400 mt-2">{stats?.emergencyCasesRespondedTo || 127}</h4>
-                    <span className="text-[10px] text-slate-500 mt-1 block">Emergency responses completed</span>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Emergencies completed</span>
                   </div>
                   <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
                     <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Referral Hospitals</p>
                     <h4 className="text-4xl font-extrabold text-blue-400 mt-2">{stats?.referralHospitals || 2}</h4>
-                    <span className="text-[10px] text-slate-500 mt-1 block">High level care hubs</span>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Advanced hospital hubs</span>
                   </div>
                   <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl hover:border-emerald-500/30 transition-all">
                     <p className="text-slate-400 text-xs font-mono uppercase font-bold tracking-wider">Zamfara LGAs</p>
                     <h4 className="text-4xl font-extrabold text-white mt-2">14</h4>
-                    <span className="text-[10px] text-slate-500 mt-1 block">Full territorial coverage</span>
+                    <span className="text-[10px] text-slate-500 mt-1 block">Full state coverage</span>
                   </div>
                 </div>
               </div>
@@ -1005,48 +1004,48 @@ export default function App() {
                 {[
                   { 
                     icon: <ShieldAlert className="w-6 h-6 text-red-600" />, 
-                    title: "Emergency Response", 
-                    desc: "State-wide alarm queue with triage processing. Immediate notifications forwarded directly to rural coordinators." 
+                    title: "Emergency Response (Urgent medical help)", 
+                    desc: "A state-wide system that receives urgent calls, prioritizes them based on danger level, and sends alerts to local healthcare workers." 
                   },
                   { 
                     icon: <Sparkles className="w-6 h-6 text-emerald-600" />, 
-                    title: "AI-powered SMS Processing", 
-                    desc: "Uses Gemini LLM technology on the backend to parse unstructured text alerts sent by rural midwives into dispatch records." 
+                    title: "Smart Text Message Reading [AI SMS] (AI text processing)", 
+                    desc: "Uses a smart computer system (Gemini AI) on our server to read simple text messages sent by rural midwives and turn them into structured emergency records on our screen." 
                   },
                   { 
                     icon: <Truck className="w-6 h-6 text-blue-600" />, 
-                    title: "Live Ambulance Tracking", 
-                    desc: "Simulated GIS positioning that automatically calculates distances to clinics and updates driver tracking statuses." 
+                    title: "Live Ambulance Tracking (Real-time vehicle mapping)", 
+                    desc: "Shows the exact location of medical vehicles on our live map and calculates the quickest route to rural clinics." 
                   },
                   { 
                     icon: <Hospital className="w-6 h-6 text-emerald-600" />, 
-                    title: "Referral Management", 
-                    desc: "Ensures patients are transported specifically to facilities with vacant beds, medical doctors on duty, and matching blood." 
+                    title: "Hospital Transfer Management [Referrals]", 
+                    desc: "Makes sure patients are sent to the best hospital with open beds, doctors on duty, and matching blood bags available." 
                   },
                   { 
                     icon: <Layers className="w-6 h-6 text-blue-600" />, 
-                    title: "Hospital Directory", 
-                    desc: "Comprehensive on-duty staff tracking, bedding statuses, and clinic point-of-contacts for all 14 state LGAs." 
+                    title: "Hospital Directory (Clinic information list)", 
+                    desc: "A complete list of available staff, open beds, and clinic phone numbers across all 14 local regions." 
                   },
                   { 
                     icon: <Droplet className="w-6 h-6 text-red-600" />, 
-                    title: "Blood Bank Management", 
-                    desc: "Real-time blood stockpile tracking for O+, O-, A+, B+, and AB+ blood types at central referral hubs in Zamfara." 
+                    title: "Blood Bank Management (Blood stock tracking)", 
+                    desc: "Tracks emergency blood types (such as O-negative, the universal blood type) at major clinics so doctors can find matching blood instantly during bleeding crises." 
                   },
                   { 
                     icon: <Map className="w-6 h-6 text-emerald-600" />, 
-                    title: "Interactive GIS Map", 
-                    desc: "A custom rendered state map illustrating PHCs, referral hospitals, active distress zones, and moving emergency vehicles." 
+                    title: "Interactive GIS Map (Geographical map)", 
+                    desc: "A custom visual map illustrating local health clinics, larger hospitals, active patient locations, and moving ambulances." 
                   },
                   { 
                     icon: <Activity className="w-6 h-6 text-blue-600" />, 
-                    title: "Real-time Dashboard", 
-                    desc: "Live analytics monitors summarizing network activities, resolved incidents, safe deliveries, and critical alerts." 
+                    title: "Real-time Dashboard (Live performance screen)", 
+                    desc: "A live screen summarizing active cases, completed emergencies, safe births, and urgent alerts." 
                   },
                   { 
                     icon: <Users className="w-6 h-6 text-emerald-600" />, 
-                    title: "Secure Authentication", 
-                    desc: "Credentialed access portals for state dispatchers, local clinical directors, and roving healthcare midwives." 
+                    title: "Secure Authentication (Safe password login)", 
+                    desc: "A safe password login system for state dispatchers, clinic managers, and mobile midwives to protect patient privacy." 
                   }
                 ].map((feature, idx) => (
                   <div key={idx} className="bg-white border border-slate-200 p-6 rounded-xl hover:shadow-md transition-shadow group">
@@ -1066,7 +1065,7 @@ export default function App() {
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12">
                   <div>
                     <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest block">How We Save Lives</span>
-                    <h2 className="text-3xl font-black text-blue-950 tracking-tight mt-1">Comprehensive Maternal & Newborn Care Services</h2>
+                    <h2 className="text-3xl font-black text-blue-950 tracking-tight mt-1">Maternal & Newborn Care Services</h2>
                   </div>
                   <p className="text-slate-500 text-sm max-w-md mt-2 md:mt-0">
                     Z-MERN supports state clinical staff through structured logistical channels designed specifically for the unique geographical landscape of Northern Nigeria.
@@ -1077,12 +1076,12 @@ export default function App() {
                   <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs hover:shadow-sm">
                     <div className="h-40 bg-emerald-600 flex items-center justify-center text-white relative">
                       <Heart className="w-16 h-16 opacity-20 absolute" />
-                      <span className="font-black text-xl tracking-tight">MATERNAL EMERGENCY CARE</span>
+                      <span className="font-black text-xl tracking-tight">CARE FOR MOTHERS</span>
                     </div>
                     <div className="p-6">
-                      <h4 className="font-bold text-lg text-slate-900 mb-2">Complications Management</h4>
+                      <h4 className="font-bold text-lg text-slate-900 mb-2">Complications Management (Handling dangerous birth problems)</h4>
                       <p className="text-slate-500 text-xs leading-relaxed">
-                        Rapid response and treatment protocols for eclampsia, severe postpartum hemorrhages, and obstructed labor, backed by specialized medical personnel.
+                        Rapid response and treatment protocols for eclampsia (pregnancy-related seizures caused by very high blood pressure), severe postpartum hemorrhage (severe bleeding after childbirth), and obstructed labor (blocked childbirth), backed by specialized medical personnel.
                       </p>
                     </div>
                   </div>
@@ -1090,12 +1089,12 @@ export default function App() {
                   <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs hover:shadow-sm">
                     <div className="h-40 bg-blue-900 flex items-center justify-center text-white relative">
                       <Activity className="w-16 h-16 opacity-20 absolute" />
-                      <span className="font-black text-xl tracking-tight">NEWBORN EMERGENCY CARE</span>
+                      <span className="font-black text-xl tracking-tight">CARE FOR BABIES</span>
                     </div>
                     <div className="p-6">
-                      <h4 className="font-bold text-lg text-slate-900 mb-2">Neonatal Resuscitation & Support</h4>
+                      <h4 className="font-bold text-lg text-slate-900 mb-2">Neonatal Resuscitation & Support (Newborn baby life support)</h4>
                       <p className="text-slate-500 text-xs leading-relaxed">
-                        Coordination of incubator transfers, emergency therapies, and newborn respiratory relief for rural health facilities lacking deep equipment.
+                        Coordination of incubator (special warm beds for babies) transfers, emergency oxygen therapies, and newborn respiratory (breathing) support for rural health clinics.
                       </p>
                     </div>
                   </div>
@@ -1106,7 +1105,7 @@ export default function App() {
                       <span className="font-black text-xl tracking-tight">AMBULANCE DISPATCH & CORRIDORS</span>
                     </div>
                     <div className="p-6">
-                      <h4 className="font-bold text-lg text-slate-900 mb-2">State-Subsidized Transport</h4>
+                      <h4 className="font-bold text-lg text-slate-900 mb-2">State-Subsidized Transport (Free emergency vehicles)</h4>
                       <p className="text-slate-500 text-xs leading-relaxed">
                         A dedicated fleet of high-terrain ambulances designed for rough rural roads, fully dispatched via radio and mobile telecom links.
                       </p>
@@ -1127,20 +1126,20 @@ export default function App() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-white border border-slate-200 p-6 rounded-xl flex flex-col justify-between">
                   <p className="text-slate-600 italic text-xs leading-relaxed">
-                    "Z-MERN has revolutionized how we handle referrals. In Zurmi, transferring a critical patient experiencing postpartum hemorrhage used to take hours of searching for transport. Now, a single alert gets an ambulance dispatched directly to us."
+                    "Z-MERN has completely improved how we transfer patients. In Zurmi, transferring a critical patient suffering from severe bleeding after childbirth (heavy bleeding after a baby is born) used to take hours of searching for transport. Now, a single text message gets an ambulance sent directly to us."
                   </p>
                   <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-3">
                     <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-800 font-bold text-sm">MZ</div>
                     <div>
                       <h4 className="font-bold text-slate-900 text-xs">Maryam Zurmi</h4>
-                      <p className="text-[10px] text-slate-400">Roving Midwife, Zurmi LGA</p>
+                      <p className="text-[10px] text-slate-400">Roving Midwife (specially trained birth assistant), Zurmi LGA</p>
                     </div>
                   </div>
                 </div>
 
                 <div className="bg-white border border-slate-200 p-6 rounded-xl flex flex-col justify-between">
                   <p className="text-slate-600 italic text-xs leading-relaxed">
-                    "During active convulsive eclampsia in a remote settlement, my sister was dying. The health worker sent an SMS text. Within minutes, the Z-MERN system parsed it and we received an ambulance that saved both mother and child without cost."
+                    "When my sister was having dangerous fits caused by high blood pressure during pregnancy (pregnancy-related seizures), she was dying in our remote village. The local health worker sent a text message. Within minutes, the Z-MERN system read it and we received a free ambulance that saved both mother and child."
                   </p>
                   <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-3">
                     <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-800 font-bold text-sm">HA</div>
@@ -1153,13 +1152,13 @@ export default function App() {
 
                 <div className="bg-white border border-slate-200 p-6 rounded-xl flex flex-col justify-between">
                   <p className="text-slate-600 italic text-xs leading-relaxed">
-                    "The blood tracking directory is the finest addition. We can verify O-negative blood stock live at Gusau FMC before a critical transfer leaves Talata Mafara, optimizing medical decisions instantly."
+                    "The blood stock tracker is incredibly helpful. We can verify O-negative blood bags (a rare blood type that can be given to anyone in an emergency) live at Gusau Federal Medical Centre before sending a critical patient from Talata Mafara. This saves valuable time."
                   </p>
                   <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-3">
                     <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center text-red-800 font-bold text-sm">DB</div>
                     <div>
                       <h4 className="font-bold text-slate-900 text-xs">Dr. Bello Ibrahim</h4>
-                      <p className="text-[10px] text-slate-400">Chief Medical Officer, Gusau FMC</p>
+                      <p className="text-[10px] text-slate-400">Chief Medical Officer (head doctor), Gusau FMC</p>
                     </div>
                   </div>
                 </div>
@@ -1196,7 +1195,7 @@ export default function App() {
                       <span className="text-[10px] text-slate-400 font-mono">July 5, 2026</span>
                       <h4 className="font-bold text-slate-900 mt-1">Additional Ambulances Dispatched to Bakura and Birnin Magaji</h4>
                       <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
-                        To further enhance coverage, the State Ministry of Health has integrated 2 newer, rugged land cruisers into our dispatch framework to safeguard pregnant women in remote sectors.
+                        To further enhance coverage, the State Ministry of Health has integrated 2 newer, rugged land cruisers into our dispatch network to safeguard pregnant women in remote sectors.
                       </p>
                     </div>
                   </div>
@@ -1209,7 +1208,7 @@ export default function App() {
                       <span className="text-[10px] text-slate-400 font-mono">July 1, 2026</span>
                       <h4 className="font-bold text-slate-900 mt-1">State Blood Stock Initiative: Free Donation Rewards</h4>
                       <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
-                        Z-MERN and FMC Gusau have announced an emergency community drive to replenish O-negative blood stock. Local clinics are offering free pediatric health coupons for donors.
+                        Z-MERN and FMC Gusau have announced an emergency community drive to replenish O-negative blood stock (universal blood type bags). Local clinics are offering free pediatric health coupons for donors.
                       </p>
                     </div>
                   </div>
@@ -1227,20 +1226,20 @@ export default function App() {
               <div className="space-y-3">
                 {[
                   {
-                    q: "Who is eligible to use the Z-MERN emergency response network?",
-                    a: "Any resident of Zamfara State requiring immediate transport or clinical support for a maternal pregnancy complication or a newborn emergency is fully eligible. All coordinated ambulance and referral services are 100% free of charge."
+                    q: "Who is allowed to use the Z-MERN emergency response network?",
+                    a: "Any resident of Zamfara State who needs immediate transport or medical help for a pregnancy-related complication or a newborn baby emergency is fully allowed to use this network. All coordinated ambulance rides and hospital transfers are 100% free of charge."
                   },
                   {
-                    q: "How does the AI SMS processing help in remote villages?",
-                    a: "Many rural locations in Northern Nigeria have weak or non-existent internet data connectivity but retain cellular SMS support. Local midwives can draft a simple text describing the emergency. Our Gemini AI backend instantly parses the text into organized clinical fields on the central dispatcher screen, bypassing the need for modern smartphones."
+                    q: "How does the smart text message reading (AI SMS) help in remote villages?",
+                    a: "Many rural villages in Northern Nigeria have weak or non-existent internet data connection but can send normal mobile text messages (SMS). Local midwives can send a simple text message describing the emergency. Our smart computer system (Gemini AI) instantly reads the text message and turns it into organized medical fields on the central dispatcher screen, so nobody needs a modern smartphone."
                   },
                   {
-                    q: "How can pregnant mothers register in the prenatal registry?",
-                    a: "Mothers can register at any Primary Health Centre (PHC) across the 14 LGAs, or directly through roving network midwives who log details into Z-MERN. Early tracking enables midwives to monitor blood pressure and allocate appropriate birth referral facilities prior to active labor."
+                    q: "How can pregnant mothers register in the pregnancy tracking system (prenatal registry)?",
+                    a: "Mothers can sign up at any local clinic (Primary Health Centre [PHC]) across the 14 local regions, or directly with visiting community midwives. Signing up early helps midwives monitor blood pressure and choose the best hospital before the mother goes into active labor."
                   },
                   {
-                    q: "How do ambulances receive coordinates without maps in villages?",
-                    a: "Our dispatch engine resolves specified village landmarks (e.g., 'Anka central quarters near the market clinic') and guides drivers through optimized radio coordination alongside their integrated GPS compass directions."
+                    q: "How do ambulances find their way to remote villages without maps?",
+                    a: "Our dispatch system identifies village landmarks (such as 'near the central well' or 'behind the market clinic') and guides drivers using two-way radio calls and satellite-guided vehicle compass systems."
                   }
                 ].map((faq, idx) => (
                   <div key={idx} className="bg-white border border-slate-200 rounded-xl overflow-hidden transition-all">
@@ -1368,8 +1367,8 @@ export default function App() {
         {activeTab === 'dispatch' && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in" id="report-incident-section">
             <div className="mb-6">
-              <span className="text-xs font-bold text-red-600 uppercase tracking-wider block">Crisis Coordination</span>
-              <h1 className="text-3xl font-black text-blue-950">Active Emergency & Dispatch Command</h1>
+              <span className="text-xs font-bold text-red-600 uppercase tracking-wider block">Emergency Coordination</span>
+              <h1 className="text-3xl font-black text-blue-950">Active Emergency & Dispatch Control Center</h1>
               <p className="text-slate-500 text-xs mt-1">Manual intake portal and real-time dispatch dashboard for incoming distress cases.</p>
             </div>
 
@@ -1386,7 +1385,7 @@ export default function App() {
               <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs h-fit">
                 <h3 className="font-extrabold text-blue-950 text-base mb-4 flex items-center gap-1.5">
                   <ShieldAlert className="w-5 h-5 text-red-600" />
-                  Manual Intake Form
+                  Manual Intake Form (Report an emergency by hand)
                 </h3>
 
                 {emergencySuccess && (
@@ -1419,7 +1418,7 @@ export default function App() {
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-700 font-bold mb-1">Target LGA</label>
+                      <label className="block text-slate-700 font-bold mb-1">Target LGA (Local region)</label>
                       <select 
                         value={emergencyForm.lga}
                         onChange={(e) => setEmergencyForm({ ...emergencyForm, lga: e.target.value })}
@@ -1444,11 +1443,11 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="block text-slate-700 font-bold mb-1">Primary Distress Symptoms</label>
+                    <label className="block text-slate-700 font-bold mb-1">Primary Emergency Symptoms (What the patient is feeling)</label>
                     <textarea 
                       required
                       rows={3}
-                      placeholder="Describe symptoms, e.g. postpartum hemorrhage, seizure..."
+                      placeholder="Describe symptoms, e.g. severe bleeding after childbirth, pregnancy-related seizures, blocked labor..."
                       value={emergencyForm.symptoms}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, symptoms: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
@@ -1456,7 +1455,7 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="block text-slate-700 font-bold mb-1">Severity Level</label>
+                    <label className="block text-slate-700 font-bold mb-1">Severity Level (How dangerous the situation is)</label>
                     <div className="grid grid-cols-3 gap-2">
                       {['Critical', 'High', 'Moderate'].map((lvl) => (
                         <button
@@ -1485,7 +1484,7 @@ export default function App() {
 
                 <div className="mt-4 border-t border-slate-200 pt-4 text-[11px] text-slate-500 leading-relaxed">
                   <Info className="w-4 h-4 text-emerald-600 inline mr-1" />
-                  Cases uploaded manually here or ingested from our <strong>Gemini AI SMS simulator gateway</strong> instantly update state dispatcher monitors.
+                  Cases uploaded manually here or ingested from our <strong>Gemini AI Smart Text Message Gateway simulator</strong> instantly update state dispatcher monitors.
                 </div>
               </div>
 
@@ -1497,7 +1496,7 @@ export default function App() {
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
                     <h3 className="font-extrabold text-blue-950 text-base flex items-center gap-1.5">
                       <Clock className="w-5 h-5 text-emerald-600" />
-                      Incoming Crisis Queue
+                      Incoming Emergency Queue (List of patients waiting for help)
                     </h3>
                     <div className="flex items-center gap-2 text-xs">
                       <span className="text-slate-500">Filter Severity:</span>
@@ -1601,7 +1600,7 @@ export default function App() {
                   <div className="bg-gradient-to-br from-slate-900 to-blue-950 text-white border border-slate-700 rounded-xl p-6 shadow-2xl animate-fade-in">
                     <div className="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
                       <div>
-                        <h4 className="font-extrabold text-slate-100 text-base">Resource Dispatch Console</h4>
+                        <h4 className="font-extrabold text-slate-100 text-base">Resource Dispatch Console (Ambulance and hospital selector)</h4>
                         <p className="text-slate-400 text-xs mt-0.5">Patient: {selectedEmergency.patientName} ({selectedEmergency.lga} LGA)</p>
                       </div>
                       <button 
@@ -1615,7 +1614,7 @@ export default function App() {
                     <form onSubmit={handleDispatch} className="space-y-4 text-xs">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-slate-300 font-bold mb-1.5">Assign Available Ambulance</label>
+                          <label className="block text-slate-300 font-bold mb-1.5">Assign Available Ambulance (Medical transport vehicle)</label>
                           <select
                             required
                             value={dispatchAmbulanceId}
@@ -1632,7 +1631,7 @@ export default function App() {
                         </div>
 
                         <div>
-                          <label className="block text-slate-300 font-bold mb-1.5">Target Referral Hospital</label>
+                          <label className="block text-slate-300 font-bold mb-1.5">Target Referral Hospital (Larger hospital for advanced treatment)</label>
                           <select
                             required
                             value={dispatchFacilityId}
@@ -1650,10 +1649,10 @@ export default function App() {
                       </div>
 
                       <div>
-                        <label className="block text-slate-300 font-bold mb-1.5">Radio Dispatch Instructions / Notes</label>
+                        <label className="block text-slate-300 font-bold mb-1.5">Radio Dispatch Instructions (Guidance sent over two-way radio)</label>
                         <textarea
                           rows={2}
-                          placeholder="e.g. Preparing O+ Blood stockpile. ETA 15 minutes."
+                          placeholder="e.g. Preparing blood stockpile. ETA 15 minutes."
                           value={dispatchNotes}
                           onChange={(e) => setDispatchNotes(e.target.value)}
                           className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
@@ -1665,7 +1664,7 @@ export default function App() {
                           type="submit"
                           className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold uppercase rounded shadow-md transition-all"
                         >
-                          Confirm Dispatch & Open Route
+                          Confirm Dispatch & Start Ambulance Route
                         </button>
                         <button
                           type="button"
@@ -1689,9 +1688,9 @@ export default function App() {
         {activeTab === 'registry' && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in" id="maternal-registry-section">
             <div className="mb-6">
-              <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Health Equity Initiative</span>
-              <h1 className="text-3xl font-black text-blue-950">Maternal Pregnancy & Prenatal Registry</h1>
-              <p className="text-slate-500 text-xs mt-1">Prenatal logging to proactively flag risk profiles before labor, preventing emergency delay deaths.</p>
+              <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Fair Healthcare Initiative [Health Equity]</span>
+              <h1 className="text-3xl font-black text-blue-950">Pregnancy Care Tracking System (Maternal & Prenatal Registry)</h1>
+              <p className="text-slate-500 text-xs mt-1">Recording pregnancy health details before birth (prenatal tracking) to identify high-risk cases early, preventing delays that cause deaths during labor.</p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -1700,12 +1699,12 @@ export default function App() {
               <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs h-fit">
                 <h3 className="font-extrabold text-blue-950 text-base mb-4 flex items-center gap-1.5">
                   <Users className="w-5 h-5 text-emerald-600" />
-                  Maternal Registry Form
+                  Pregnancy Registration Form (Maternal Registry)
                 </h3>
 
                 {registerSuccess && (
                   <div className="mb-4 p-3 bg-emerald-100 text-emerald-800 rounded border border-emerald-200 text-xs">
-                    Mother registered successfully in prenatal tracking database.
+                    Mother registered successfully in pregnancy tracking database.
                   </div>
                 )}
 
@@ -1750,7 +1749,7 @@ export default function App() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-slate-700 font-bold mb-1">EDD (Est Delivery Date)</label>
+                      <label className="block text-slate-700 font-bold mb-1">Estimated Delivery Date (Expected birth date)</label>
                       <input 
                         type="date" 
                         required
@@ -1760,15 +1759,15 @@ export default function App() {
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-700 font-bold mb-1">Risk Level</label>
+                      <label className="block text-slate-700 font-bold mb-1">Risk Level (Danger level)</label>
                       <select 
                         value={registerForm.riskLevel}
                         onChange={(e) => setRegisterForm({ ...registerForm, riskLevel: e.target.value as any })}
                         className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
                       >
-                        <option value="Low">Low Risk</option>
-                        <option value="Medium">Medium Risk</option>
-                        <option value="High">High Risk</option>
+                        <option value="Low">Low Risk (Normal, safe pregnancy)</option>
+                        <option value="Medium">Medium Risk (Needs extra attention)</option>
+                        <option value="High">High Risk (Requires close medical monitoring)</option>
                       </select>
                     </div>
                   </div>
@@ -1786,7 +1785,7 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="block text-slate-700 font-bold mb-1">Assigned District Midwife</label>
+                    <label className="block text-slate-700 font-bold mb-1">Assigned District Midwife (Specially trained birth assistant)</label>
                     <input 
                       type="text" 
                       placeholder="e.g. Midwife Maryam Zurmi"
@@ -1797,10 +1796,10 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="block text-slate-700 font-bold mb-1">Prenatal Notes (Hypertension, Blood count...)</label>
+                    <label className="block text-slate-700 font-bold mb-1">Pregnancy Health Notes (e.g., blood pressure, blood count, fits)</label>
                     <textarea 
                       rows={2}
-                      placeholder="e.g. Checked for anemia, under weekly BP monitoring..."
+                      placeholder="e.g. Checked for anemia (low iron or blood count level), under weekly BP monitoring..."
                       value={registerForm.notes}
                       onChange={(e) => setRegisterForm({ ...registerForm, notes: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-emerald-500"
@@ -1896,10 +1895,10 @@ export default function App() {
                     <Heart className="w-6 h-6 animate-pulse" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-emerald-950 text-sm mb-1">Catastrophic Expenditure Safe Guard</h4>
+                    <h4 className="font-bold text-emerald-950 text-sm mb-1">Protection Against Devastating Medical Bills (Preventing high healthcare costs from ruining families)</h4>
                     <p className="text-slate-600 text-xs leading-relaxed">
-                      Statistically, medical crises are the number-one driver of temporary rural families dropping below the extreme poverty line in Sub-Saharan Africa. 
-                      By tracking mothers antenatally, Z-MERN proactively coordinates free clinical care, protecting family cattle, crops, and household assets from distressed medical sales.
+                      Statistically, medical emergencies are the number-one reason why rural families drop below the poverty line. 
+                      By tracking mothers during pregnancy (pregnancy-period tracking), Z-MERN proactively coordinates free clinical care, protecting family cattle, crops, and household assets from being sold in a panic to pay hospital bills.
                     </p>
                   </div>
                 </div>
@@ -1917,9 +1916,9 @@ export default function App() {
                 <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Artificial Intelligence Integration</span>
                 <h1 className="text-3xl font-black text-blue-950 flex items-center gap-2">
                   <Sparkles className="w-7 h-7 text-emerald-500 animate-pulse" />
-                  Gemini AI SMS Gateway Simulator
+                  Smart Text Message Reader Simulator (Gemini AI SMS Gateway Simulator)
                 </h1>
-                <p className="text-slate-500 text-xs mt-1">Simulate rural SMS alerts. The system uses the <strong>Gemini 3.5 Flash Model</strong> to translate unstructured texts into immediate structured cases.</p>
+                <p className="text-slate-500 text-xs mt-1">Simulate text alerts from remote villages. Our smart computer system uses artificial intelligence (AI) to translate raw, unstructured texts into immediate, organized patient files.</p>
               </div>
               <span className="px-2 py-1 bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-mono font-bold rounded">
                 SERVER-SIDE INTEGRATION ACTIVE
@@ -1983,12 +1982,12 @@ export default function App() {
                   {parsingSms ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Gemini Processing...</span>
+                      <span>Gemini AI is reading text...</span>
                     </>
                   ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      <span>Process alert via Gemini AI</span>
+                      <span>Process text alert using Gemini AI</span>
                     </>
                   )}
                 </button>
@@ -2003,10 +2002,10 @@ export default function App() {
                     <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                       <h4 className="font-extrabold text-slate-100 text-sm flex items-center gap-1.5">
                         <Sparkles className="w-4 h-4 text-emerald-400" />
-                        Gemini AI Structured Extraction Success
+                        Smart Text Reader: Success
                       </h4>
                       <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold bg-emerald-950 border border-emerald-900 px-2 py-0.5 rounded">
-                        Confidence High
+                        Reliability High (We are sure about this data)
                       </span>
                     </div>
 
@@ -2016,7 +2015,7 @@ export default function App() {
                         <span className="font-extrabold text-slate-200 text-sm mt-1 block">{parsedResult.patientName}</span>
                       </div>
                       <div className="bg-slate-950 p-3 rounded border border-slate-800">
-                        <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Extracted LGA</span>
+                        <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Extracted LGA (Local region)</span>
                         <span className="font-extrabold text-emerald-400 text-sm mt-1 block">{parsedResult.lga} LGA</span>
                       </div>
                       <div className="bg-slate-950 p-3 rounded border border-slate-800">
@@ -2024,13 +2023,13 @@ export default function App() {
                         <span className="font-mono text-slate-300 mt-1 block">{parsedResult.phoneNumber}</span>
                       </div>
                       <div className="bg-slate-950 p-3 rounded border border-slate-800">
-                        <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Extracted Severity</span>
+                        <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Extracted Severity (Danger Level)</span>
                         <span className="font-extrabold text-red-400 text-sm mt-1 block">{parsedResult.severity}</span>
                       </div>
                     </div>
 
                     <div className="bg-slate-950 p-3 rounded border border-slate-800 text-xs">
-                      <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Symptoms Analyzed</span>
+                      <span className="text-[10px] text-slate-500 uppercase font-mono font-bold block">Symptoms Analyzed (What the patient is feeling)</span>
                       <p className="text-slate-300 mt-1 leading-relaxed">{parsedResult.symptoms}</p>
                     </div>
 
@@ -2044,7 +2043,7 @@ export default function App() {
                         onClick={saveParsedEmergency}
                         className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold uppercase rounded shadow transition-all text-xs"
                       >
-                        Accept & Insert to Live Dispatch
+                        Accept & Add to Active Emergency List
                       </button>
                       <button
                         onClick={() => setParsedResult(null)}
@@ -2059,14 +2058,14 @@ export default function App() {
                     <Sparkles className="w-12 h-12 text-slate-300 animate-pulse mb-3" />
                     <h4 className="font-bold text-slate-900 text-lg">No parsed alert currently loaded</h4>
                     <p className="text-slate-400 text-xs max-w-sm mt-2 leading-relaxed">
-                      Select one of the sample SMS distress templates on the left, or compose your own rural text. Then click "Process" to see the server's Gemini AI parsing model at work.
+                      Select one of the sample text templates on the left, or write your own text message. Then click "Process" to let our artificial intelligence read and organize the details.
                     </p>
                   </div>
                 )}
 
                 {/* SMS Logging Archive */}
                 <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
-                  <h3 className="font-extrabold text-blue-950 text-sm mb-4">Simulated SMS Roster Log</h3>
+                  <h3 className="font-extrabold text-blue-950 text-sm mb-4">Text Message Log History (List of simulated messages)</h3>
                   <div className="space-y-2.5 max-h-[250px] overflow-y-auto">
                     {smsLogs.map((log) => (
                       <div key={log.id} className="text-xs bg-slate-50 p-3.5 rounded border border-slate-200 flex justify-between items-start gap-4">
@@ -2093,9 +2092,9 @@ export default function App() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in" id="facilities-section">
             <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
-                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Critical Resource Allocation</span>
-                <h1 className="text-3xl font-black text-blue-950">Clinics, PHCs & Blood Banks</h1>
-                <p className="text-slate-500 text-xs mt-1">Zamfara-wide facility directory. Monitor bed availability, doctor rosters, and update blood stockpiles instantly.</p>
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Important Hospital & Blood Resources (Keeping track of help)</span>
+                <h1 className="text-3xl font-black text-blue-950">Clinics, Primary Health Centres & Blood Banks</h1>
+                <p className="text-slate-500 text-xs mt-1">Zamfara-wide clinic and hospital directory. Monitor available beds, active staff, and blood bag stockpiles instantly.</p>
               </div>
               <button 
                 onClick={loadData}
@@ -2120,7 +2119,7 @@ export default function App() {
                           <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
                             fac.type === 'Referral Hub' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'
                           }`}>
-                            {fac.type}
+                            {fac.type === 'Referral Hub' ? 'Advanced Referral Hospital (Referral Hub)' : 'Primary Health Centre (PHC) (Local clinic)'}
                           </span>
                           <span className="text-[10px] font-mono text-slate-400 font-bold">{fac.lga} LGA</span>
                         </div>
@@ -2128,11 +2127,11 @@ export default function App() {
                         
                         <div className="grid grid-cols-2 gap-2 text-[10px] text-slate-500 border-t border-slate-50 pt-2">
                           <div>
-                            <span className="font-semibold text-slate-800 block">Beds Available</span>
+                            <span className="font-semibold text-slate-800 block">Available Beds</span>
                             <span className="font-bold text-blue-900">{fac.bedsAvailable} / {fac.bedsTotal}</span>
                           </div>
                           <div>
-                            <span className="font-semibold text-slate-800 block">Midwives On Duty</span>
+                            <span className="font-semibold text-slate-800 block">Midwives On Duty (Birth assistants)</span>
                             <span className="font-bold text-emerald-700">{fac.midwivesOnDuty} active</span>
                           </div>
                           <div>
@@ -2140,7 +2139,7 @@ export default function App() {
                             <span>{fac.doctorsOnDuty}</span>
                           </div>
                           <div>
-                            <span className="font-semibold text-slate-800 block">Contact</span>
+                            <span className="font-semibold text-slate-800 block">Contact Phone</span>
                             <span className="truncate block" title={fac.contactNumber}>{fac.contactNumber}</span>
                           </div>
                         </div>
@@ -2148,7 +2147,7 @@ export default function App() {
 
                       {/* Blood Stock mini indicator */}
                       <div className="mt-4 border-t border-slate-100 pt-3">
-                        <span className="text-[9px] uppercase font-mono font-bold text-slate-400 block mb-2">Blood stockpiles (Units)</span>
+                        <span className="text-[9px] uppercase font-mono font-bold text-slate-400 block mb-2">Stored blood bags (Units) (Bags of blood ready for emergencies)</span>
                         <div className="flex gap-1.5 flex-wrap">
                           {Object.entries(fac.bloodStock).map(([type, qty]) => (
                             <span key={type} className={`px-1.5 py-1 rounded text-[10px] font-bold flex items-center gap-1 ${
@@ -2167,7 +2166,7 @@ export default function App() {
                           }}
                           className="w-full text-center mt-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[10px] uppercase rounded transition-colors"
                         >
-                          Update Inventory / Simulate Donation
+                          Change Stock Levels / Simulate Blood Donation
                         </button>
                       </div>
                     </div>
@@ -2219,7 +2218,7 @@ export default function App() {
                       </div>
 
                       <div className="border-t border-slate-100 pt-3">
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block mb-2">Configure Blood Units Stockpile</span>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block mb-2">Configure Blood Units Stockpile (Bags of blood)</span>
                         <div className="grid grid-cols-3 gap-2">
                           {["O+", "O-", "A+", "B+", "AB+"].map((type) => (
                             <div key={type}>
@@ -2250,9 +2249,9 @@ export default function App() {
                       State Blood stockpile Tracking
                     </h3>
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Postpartum hemorrhage (excessive bleeding after birth) is the absolute leading contributor to maternal death in Zamfara State. 
+                      Severe bleeding after childbirth (heavy bleeding after a baby is born) is the leading contributor to maternal death (death of a mother during pregnancy or childbirth) in Zamfara State. 
                       Immediate access to matching O-negative or O-positive blood saves lives. 
-                      Click <strong>"Update Inventory"</strong> on any clinic card to simulate a localized blood donation drive or update bed availability in real-time.
+                      Click <strong>"Change Stock Levels"</strong> on any clinic card to simulate a localized blood donation drive or update bed availability in real-time.
                     </p>
                   </div>
                 )}
@@ -2267,7 +2266,7 @@ export default function App() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in" id="reports-section">
             <div className="mb-6">
               <span className="text-xs font-bold text-blue-600 uppercase tracking-wider block">Consolidated Analytics</span>
-              <h1 className="text-3xl font-black text-blue-950">Maternal Reports & Network Performance</h1>
+              <h1 className="text-3xl font-black text-blue-950">Pregnancy Care Reports & Network Performance</h1>
               <p className="text-slate-500 text-xs mt-1">Live visualization of distress cases, risk profiles, and response effectiveness across Zamfara State.</p>
             </div>
 
@@ -2277,7 +2276,7 @@ export default function App() {
               <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-xs">
                 <h4 className="font-bold text-slate-900 text-sm mb-4 flex items-center gap-1.5">
                   <TrendingUp className="w-4 h-4 text-emerald-600" />
-                  Active Emergency Cases by Severity
+                  Active Emergency Cases by Severity (Danger Level)
                 </h4>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
@@ -2293,14 +2292,14 @@ export default function App() {
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                <p className="text-[10px] text-slate-400 text-center mt-3">Distribution of incoming triage alerts logged</p>
+                <p className="text-[10px] text-slate-400 text-center mt-3">Distribution of incoming triage alerts (urgent medical cases) logged</p>
               </div>
 
               {/* Chart 2: Prenatal mothers Risk Analysis */}
               <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-xs">
                 <h4 className="font-bold text-slate-900 text-sm mb-4 flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-emerald-600" />
-                  Maternal Registry Risk Profile Distribution
+                  Pregnancy Registry Risk Profile Distribution (Levels of pregnancy complications risk)
                 </h4>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
@@ -2332,7 +2331,7 @@ export default function App() {
               {/* Chart 3: Emergencies by LGA */}
               <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-xs lg:col-span-2">
                 <h4 className="font-bold text-slate-900 text-sm mb-4">
-                  Distress Cases Logged Across Zamfara LGAs
+                  Emergency Cases Logged Across Zamfara local regions (LGAs)
                 </h4>
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
@@ -2344,7 +2343,7 @@ export default function App() {
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                <p className="text-[10px] text-slate-400 text-center mt-2">Correlating maternal distress against geographical LGA clusters</p>
+                <p className="text-[10px] text-slate-400 text-center mt-2">Comparing pregnancy emergency levels against different local regions (LGAs)</p>
               </div>
 
             </div>
@@ -2511,7 +2510,7 @@ export default function App() {
                     type="submit"
                     className="w-full py-3 bg-blue-950 hover:bg-blue-900 text-white font-extrabold text-xs uppercase tracking-widest rounded-lg shadow-sm hover:shadow transition-all mt-2"
                   >
-                    Authenticate Portal Access
+                    Sign In to Portal Account
                   </button>
 
                   {/* Seed Info Hint */}
@@ -2519,12 +2518,12 @@ export default function App() {
                     <span className="font-extrabold text-blue-900 block uppercase tracking-wider text-[9px]">Simulated Seed Accounts for Evaluators:</span>
                     <div className="grid grid-cols-2 gap-2 text-slate-600">
                       <div>
-                        <span className="font-bold text-slate-800 block">Admin Doctor</span>
+                        <span className="font-bold text-slate-800 block">Admin Doctor (Head health administrator)</span>
                         <span>admin@zmern.gov.ng</span>
                         <span className="block italic text-slate-400">Pass: password</span>
                       </div>
                       <div>
-                        <span className="font-bold text-slate-800 block">District Midwife</span>
+                        <span className="font-bold text-slate-800 block">District Midwife (Birth assistant)</span>
                         <span>midwife@zmern.gov.ng</span>
                         <span className="block italic text-slate-400">Pass: password</span>
                       </div>
@@ -2580,9 +2579,9 @@ export default function App() {
                         onChange={(e) => setSignupForm({ ...signupForm, role: e.target.value as any })}
                         className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 transition-all font-semibold"
                       >
-                        <option value="Midwife">Midwife</option>
-                        <option value="Clinician">Clinician</option>
-                        <option value="Dispatcher">Dispatcher</option>
+                        <option value="Midwife">Midwife (Specially trained birth assistant)</option>
+                        <option value="Clinician">Clinician (Medical doctor or health officer)</option>
+                        <option value="Dispatcher">Dispatcher (Emergency call router)</option>
                         <option value="Admin">Administrator</option>
                       </select>
                     </div>
